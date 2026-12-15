@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>采购管理工作台 · 双源四表联动与智能预警</title>
+<title>采购管理工作台</title>
+<link rel="icon" href="data:,">
 <style>
 :root{
   --nav:#0F172A;--nav2:#1E293B;--nav3:#334155;
@@ -345,27 +346,109 @@ table.tbl th.num{text-align:right}
 .user-box{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}
 .user-box .ub-name{color:#E2E8F0;font-size:12px;font-weight:600;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.ro [data-act="newOrder"],body.ro #newOrderBtn,body.ro [data-act="editOrder"],body.ro [data-act="cloneOrder"],
-body.ro [data-act="saveOrder"],body.ro [data-act="importExcel"],body.ro [data-act="resetDemo"],
+body.ro [data-act="saveOrder"],body.ro [data-act="importExcel"],body.ro [data-act="importJSON"],
 body.ro [data-act="addProject"],body.ro [data-act="editProject"],body.ro [data-act="addBranch"],
 body.ro [data-act="batchFulfill"],body.ro [data-act="batchOwner"],body.ro [data-act="delTodo"],
 body.ro [data-act="newTodo"],body.ro [data-act="todoToggle"]{display:none!important}
+
+/* ---------- 正式版视觉与安全登录 ---------- */
+:root{
+  --nav:#0B1426;--nav2:#16233A;--nav3:#263752;
+  --bg:#F4F7FB;--line:#E2E8F0;--line2:#EDF1F6;
+  --muted:#667085;--muted2:#98A2B3;--brand:#245BDB;--brand-l:#EEF4FF;
+  --shadow:0 1px 2px rgba(16,24,40,.03),0 8px 24px rgba(16,24,40,.045);
+}
+body.auth-lock{overflow:hidden}
+body.auth-lock .app,body.auth-lock .tabbar{visibility:hidden}
+body{background:var(--bg);letter-spacing:.01em}
+.sidebar{background:linear-gradient(180deg,#0B1426 0%,#101E33 100%);box-shadow:8px 0 28px rgba(15,23,42,.08)}
+.brand{padding:23px 18px 19px;gap:12px}
+.brand .logo{width:38px;height:38px;flex-basis:38px;border-radius:12px;background:linear-gradient(145deg,#4C83FF,#245BDB);box-shadow:0 8px 20px rgba(36,91,219,.32);font-size:17px}
+.brand strong{font-size:15px;letter-spacing:.04em}
+.brand small{color:#8291A8;margin-top:3px}
+#nav{padding:8px 12px}
+.nav-group{color:#5F708B;padding:16px 10px 7px;font-size:10px}
+.nav-item{padding:10px 11px;margin-bottom:3px;border-radius:9px;color:#AEBBD0}
+.nav-item:hover{background:rgba(255,255,255,.055);color:#F8FAFC}
+.nav-item.on{background:linear-gradient(135deg,#3472E8,#245BDB);box-shadow:0 6px 16px rgba(36,91,219,.22);font-weight:600}
+.side-foot{padding:14px 16px 18px;border-top-color:rgba(255,255,255,.07)}
+.topbar{padding:13px 28px;background:rgba(255,255,255,.94);border-bottom-color:#E8EDF4;box-shadow:0 1px 8px rgba(16,24,40,.025)}
+.search input{height:40px;border-color:#E2E8F0;background:#F5F7FA;border-radius:10px}
+.search input:focus{background:#fff;border-color:#A9C3F7;box-shadow:0 0 0 4px rgba(36,91,219,.08)}
+.view{padding:24px 28px 48px}
+.page-head{margin-bottom:18px}
+.page-head h2{font-size:22px;font-weight:700;letter-spacing:-.02em;color:#14213A}
+.page-head p{margin-top:4px;color:#7A8699}
+.btn{height:38px;border-radius:9px;border-color:#DDE4ED;font-weight:500;box-shadow:0 1px 1px rgba(16,24,40,.02)}
+.btn.primary{background:linear-gradient(135deg,#3472E8,#245BDB);border-color:#245BDB;box-shadow:0 4px 10px rgba(36,91,219,.16)}
+.btn.primary:hover{background:linear-gradient(135deg,#2D67D6,#1F4FBD)}
+.btn.sm{height:31px;box-shadow:none}
+.card{border:1px solid #E7ECF3;border-radius:14px;box-shadow:var(--shadow)}
+.card-head{padding:17px 19px 13px}
+.card-head h3{color:#1C2A41;font-size:14.5px}
+.card-body{padding:0 19px 19px}
+.kpi{min-height:108px;padding:17px 18px;transition:transform .18s,box-shadow .18s}
+.kpi:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(16,24,40,.065)}
+.kpi::after{width:3px;top:16px;bottom:16px;border-radius:0 3px 3px 0}
+.kpi .lbl{color:#667085}
+.kpi .val{font-size:26px;margin-top:8px;color:#14213A}
+.kpi .foot{margin-top:8px;color:#8A96A8}
+.tbl-wrap{border-color:#E7ECF3;border-radius:11px}
+table.tbl th{background:#F7F9FC;color:#667085;padding:10px 11px;font-weight:600}
+table.tbl td{padding:10px 11px;border-bottom-color:#EEF2F6}
+table.tbl tbody tr:hover{background:#F8FAFF}
+.pill{border-radius:6px;font-weight:600}
+.modal{border:1px solid rgba(255,255,255,.7);box-shadow:0 28px 80px rgba(15,23,42,.26)}
+.modal-head{padding:18px 22px}.modal-body{padding:20px 22px}.modal-foot{padding:14px 22px}
+.fld select,.fld input,.fld textarea{border-color:#DDE4ED;background:#fff}
+.fld select:focus,.fld input:focus,.fld textarea:focus{border-color:#91B2EF;box-shadow:0 0 0 3px rgba(36,91,219,.08)}
+.sec-note{background:#F7F9FC;border-color:#DCE4EE;color:#667085}
+#gate .auth-shell{width:min(920px,100%);min-height:548px;display:grid;grid-template-columns:1.02fr .98fr;background:#fff;border:1px solid rgba(255,255,255,.28);border-radius:24px;overflow:hidden;box-shadow:0 32px 90px rgba(0,0,0,.34)}
+#gate .auth-intro{position:relative;padding:48px 44px;color:#fff;background:radial-gradient(circle at 90% 8%,rgba(79,131,255,.45),transparent 38%),linear-gradient(150deg,#12274A 0%,#0A1730 72%);display:flex;flex-direction:column}
+#gate .auth-logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#5A8CFF,#2B63DA);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:700;box-shadow:0 12px 30px rgba(23,80,198,.35)}
+#gate .auth-intro h1{font-size:26px;line-height:1.35;margin:28px 0 12px;letter-spacing:.03em}
+#gate .auth-intro .lead{font-size:13.5px;line-height:1.9;color:#B6C5DD;max-width:300px;margin:0}
+#gate .auth-points{margin-top:38px;display:grid;gap:18px}
+#gate .auth-point{display:flex;gap:12px;align-items:flex-start}
+#gate .auth-point i{width:29px;height:29px;border:1px solid rgba(255,255,255,.18);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:10px;font-style:normal;color:#AFC8FF;background:rgba(255,255,255,.06)}
+#gate .auth-point b{display:block;font-size:13px;font-weight:600;margin-bottom:3px}
+#gate .auth-point span{display:block;font-size:11.5px;color:#94A8C7}
+#gate .auth-intro-foot{margin-top:auto;padding-top:32px;font-size:11px;color:#6F86A8;letter-spacing:.08em}
+#gate .auth-main{padding:40px 42px;display:flex;flex-direction:column;justify-content:center}
+#gate .auth-kicker{font-size:10px;color:#245BDB;font-weight:700;letter-spacing:.16em;margin-bottom:8px}
+#gate .auth-main h2{font-size:23px;margin:0;color:#14213A;letter-spacing:-.02em}
+#gate .auth-sub{font-size:12.5px;color:#8A96A8;margin:6px 0 23px}
+#gate .auth-tabs{display:flex;gap:5px;background:#F1F4F8;border-radius:10px;padding:4px;margin-bottom:20px}
+#gate .auth-tabs button{flex:1;height:34px;border:0;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;transition:.15s}
+#gate .auth-foot{font-size:11.5px;color:#98A2B3;margin-top:16px;line-height:1.75;text-align:center}
+#gate input:focus{border-color:#8EAEEB!important;box-shadow:0 0 0 3px rgba(36,91,219,.08)}
+#gate .auth-submit:hover{background:#1F4FBD!important}
+@media (max-width:760px){
+  #gate .auth-shell{display:block;min-height:0;max-width:420px;border-radius:20px}
+  #gate .auth-intro{display:none}
+  #gate .auth-main{padding:30px 26px}
+  .view{padding:18px 14px 86px}
+  .topbar{padding:10px 14px}
+  .page-head h2{font-size:19px}
+  .kpi{min-height:100px;padding:15px}
+  .kpi .val{font-size:22px}
+}
 </style>
 </head>
-<body>
+<body class="auth-lock">
 <div class="app">
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div class="logo">采</div>
       <div>
         <strong>采购管理工作台</strong>
-        <small>双源四表 · 智能预警</small>
+        <small>预算 · 合同 · 交付协同</small>
       </div>
     </div>
     <nav id="nav"></nav>
     <div class="side-foot">
       <div class="user-box" id="userBox"></div>
-      <div class="sync" id="syncPill"><span class="dot"></span><span id="syncText">未登录</span></div>
-      <div id="verLine">v2.0 · 多用户协同</div>
+      <div class="sync" id="syncPill"><span class="dot"></span><span id="syncText">正在连接</span></div>
     </div>
   </aside>
   <div class="mask" id="mask"></div>
@@ -851,39 +934,52 @@ function startPoll() { clearInterval(POLL); POLL = setInterval(pollChanges, 6000
    ============================================================ */
 function ensureGate() {
   let g = document.getElementById('gate');
+  document.body.classList.add('auth-lock');
   if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
   g.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;' +
-    'background:linear-gradient(135deg,#0F172A 0%,#1E293B 55%,#0B3B5A 100%);padding:20px;overflow:auto';
+    'background:radial-gradient(circle at 12% 18%,rgba(45,101,211,.22),transparent 34%),linear-gradient(135deg,#091324 0%,#132540 55%,#0B2945 100%);padding:24px;overflow:auto';
   return g;
 }
-function hideGate() { const g = document.getElementById('gate'); if (g) g.remove(); }
+function hideGate() {
+  const g = document.getElementById('gate');
+  if (g) g.remove();
+  document.body.classList.remove('auth-lock');
+}
 
-const INP = 'width:100%;height:40px;border:1px solid #D7DEE8;border-radius:9px;padding:0 12px;font-size:14px;outline:none;background:#fff;color:#0F172A';
-const LBL = 'display:block;font-size:12.5px;color:#475569;margin:0 0 6px';
+const INP = 'width:100%;height:43px;border:1px solid #D7E0EB;border-radius:9px;padding:0 12px;font-size:14px;outline:none;background:#fff;color:#14213A;transition:.15s';
+const LBL = 'display:block;font-size:12.5px;color:#475467;margin:0 0 7px;font-weight:500';
 
 function showLogin(msg) {
   const g = ensureGate();
-  g.innerHTML = '<div style="width:100%;max-width:400px;background:#fff;border-radius:18px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.35)">'
-    + '<div style="display:flex;align-items:center;gap:11px;margin-bottom:20px">'
-    + '<div style="width:40px;height:40px;border-radius:11px;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">采</div>'
-    + '<div><div style="font-weight:700;font-size:17px;color:#0F172A">采购管理工作台</div>'
-    + '<div style="font-size:12px;color:#64748B">多端协同 · 角色权限</div></div></div>'
-    + '<div style="display:flex;gap:6px;background:#F1F5F9;border-radius:10px;padding:4px;margin-bottom:18px">'
-    + '<button id="tabLogin" type="button" style="flex:1;height:32px;border:0;border-radius:8px;background:#fff;color:#0F172A;font-weight:600;font-size:13px;cursor:pointer">登录</button>'
-    + '<button id="tabReg" type="button" style="flex:1;height:32px;border:0;border-radius:8px;background:transparent;color:#64748B;font-weight:600;font-size:13px;cursor:pointer">注册</button>'
+  g.innerHTML = '<div class="auth-shell">'
+    + '<section class="auth-intro">'
+    + '<div class="auth-logo">采</div>'
+    + '<h1>采购管理工作台</h1>'
+    + '<p class="lead">统一管理采购申请、合同履约与项目预算，让每一项采购清晰、准确、可追踪。</p>'
+    + '<div class="auth-points">'
+    + '<div class="auth-point"><i>01</i><div><b>采购全流程协同</b><span>申请、合同、到货、验收与付款集中管理</span></div></div>'
+    + '<div class="auth-point"><i>02</i><div><b>项目预算实时联动</b><span>占用、警戒与超支状态自动核算</span></div></div>'
+    + '<div class="auth-point"><i>03</i><div><b>多设备数据同步</b><span>按角色授权，采购记录持续留存</span></div></div>'
+    + '</div><div class="auth-intro-foot">企业内部采购协同系统</div></section>'
+    + '<section class="auth-main">'
+    + '<div class="auth-kicker">PROCUREMENT</div><h2>欢迎回来</h2>'
+    + '<p class="auth-sub">登录后继续处理采购业务</p>'
+    + '<div class="auth-tabs">'
+    + '<button id="tabLogin" type="button" style="background:#fff;color:#14213A;box-shadow:0 1px 3px rgba(16,24,40,.08)">登录</button>'
+    + '<button id="tabReg" type="button" style="background:transparent;color:#667085">注册</button>'
     + '</div>'
     + '<form id="authForm" autocomplete="on">'
-    + '<div id="nameWrap" style="display:none;margin-bottom:12px"><label style="' + LBL + '">姓名</label>'
-    + '<input id="aName" style="' + INP + '" placeholder="张三"></div>'
-    + '<div style="margin-bottom:12px"><label style="' + LBL + '">工作邮箱</label>'
+    + '<div id="nameWrap" style="display:none;margin-bottom:14px"><label style="' + LBL + '">姓名</label>'
+    + '<input id="aName" style="' + INP + '" placeholder="请输入姓名"></div>'
+    + '<div style="margin-bottom:14px"><label style="' + LBL + '">工作邮箱</label>'
     + '<input id="aEmail" type="email" required style="' + INP + '" placeholder="name@company.com" autocomplete="username"></div>'
     + '<div style="margin-bottom:6px"><label style="' + LBL + '">密码</label>'
     + '<input id="aPass" type="password" required minlength="6" style="' + INP + '" placeholder="至少 6 位" autocomplete="current-password"></div>'
-    + '<div id="aErr" style="color:#DC2626;font-size:12.5px;min-height:20px;line-height:1.5;padding-top:4px">' + (msg ? esc(msg) : '') + '</div>'
-    + '<button id="aSubmit" type="submit" style="width:100%;height:42px;border:0;border-radius:10px;background:#2563EB;color:#fff;font-weight:600;font-size:14px;cursor:pointer;margin-top:6px">登录</button>'
+    + '<div id="aErr" style="color:#DC2626;font-size:12.5px;min-height:22px;line-height:1.6;padding-top:4px">' + (msg ? esc(msg) : '') + '</div>'
+    + '<button id="aSubmit" class="auth-submit" type="submit" style="width:100%;height:44px;border:0;border-radius:10px;background:#245BDB;color:#fff;font-weight:600;font-size:14px;cursor:pointer;margin-top:7px;box-shadow:0 6px 14px rgba(36,91,219,.2)">登录</button>'
     + '</form>'
-    + '<div style="font-size:11.5px;color:#94A3B8;margin-top:14px;line-height:1.75">注册后需管理员审批才能看到数据；忘记密码请联系管理员重置。</div>'
-    + '</div>';
+    + '<div class="auth-foot">新成员注册后需管理员审批<br>忘记密码请联系管理员处理</div>'
+    + '</section></div>';
 
   let mode = 'login';
   const btn = g.querySelector('#aSubmit'), err = g.querySelector('#aErr');
@@ -893,9 +989,12 @@ function showLogin(msg) {
     g.querySelector('#nameWrap').style.display = m === 'reg' ? 'block' : 'none';
     btn.textContent = m === 'reg' ? '注册并提交审批' : '登录';
     tL.style.background = m === 'login' ? '#fff' : 'transparent';
-    tL.style.color = m === 'login' ? '#0F172A' : '#64748B';
+    tL.style.color = m === 'login' ? '#14213A' : '#667085';
+    tL.style.boxShadow = m === 'login' ? '0 1px 3px rgba(16,24,40,.08)' : 'none';
     tR.style.background = m === 'reg' ? '#fff' : 'transparent';
-    tR.style.color = m === 'reg' ? '#0F172A' : '#64748B';
+    tR.style.color = m === 'reg' ? '#14213A' : '#667085';
+    tR.style.boxShadow = m === 'reg' ? '0 1px 3px rgba(16,24,40,.08)' : 'none';
+    err.style.color = '#DC2626';
     err.textContent = '';
   }
   tL.onclick = () => setMode('login');
@@ -943,16 +1042,18 @@ function showPending(reason) {
   g.innerHTML = '<div style="width:100%;max-width:400px;background:#fff;border-radius:18px;padding:30px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)">'
     + '<div style="width:52px;height:52px;border-radius:50%;background:#FEF3C7;color:#B45309;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 14px">⏳</div>'
     + '<div style="font-size:17px;font-weight:700;color:#0F172A;margin-bottom:8px">等待管理员审批</div>'
-    + '<div style="font-size:13px;color:#64748B;line-height:1.8">账号 <b>' + esc(p.email || '') + '</b> 已注册。<br>请让管理员在「成员管理」里为你开通角色，开通后点下方刷新即可。</div>'
+    + '<div style="font-size:13px;color:#64748B;line-height:1.8">账号 <b>' + esc(p.email || '') + '</b> 已注册。<br>管理员在「成员管理」中开通角色后，即可进入系统。</div>'
+    + '<div style="color:#B45309;font-size:12px;min-height:20px;margin-top:8px">' + (reason ? esc(reason) : '') + '</div>'
     + '<button id="pgRefresh" style="width:100%;height:42px;border:0;border-radius:10px;background:#2563EB;color:#fff;font-weight:600;margin-top:18px;cursor:pointer">刷新状态</button>'
     + '<button id="pgOut" style="width:100%;height:38px;border:0;background:transparent;color:#94A3B8;font-size:12.5px;margin-top:6px;cursor:pointer">退出登录</button>'
     + '</div>';
   g.querySelector('#pgRefresh').onclick = async () => {
+    const b = g.querySelector('#pgRefresh');
+    b.disabled = true; b.textContent = '正在查询…';
     try { await loadProfile(); if (role() !== 'pending' && role() !== 'anon') { await afterLogin(); return; } } catch (e) {}
-    showPending();
+    showPending('管理员尚未审批，请稍后再试。');
   };
   g.querySelector('#pgOut').onclick = () => { signOut(); };
-  if (reason) toast(reason);
 }
 
 function showDbError(e) {
@@ -984,7 +1085,6 @@ async function afterLogin() {
     hideGate(); showLogin('账号档案读取失败：' + e.message); return;
   }
   if (!canRead()) { showPending(); return; }
-  hideGate();
   try {
     await loadAll();
   } catch (e) {
@@ -995,6 +1095,7 @@ async function afterLogin() {
   updateUserBox();
   render();
   startPoll();
+  hideGate();
 }
 
 function updateUserBox() {
@@ -1112,7 +1213,7 @@ function bindAuthUI() {
 
 /* 写操作统一拦截：只读账号 */
 const WRITE_ACTS = ['newOrder', 'editOrder', 'cloneOrder', 'saveOrder', 'quickDone', 'addProject', 'saveProject',
-  'addBranch', 'setEntity', 'importExcel', 'importJSON', 'resetDemo', 'batchFulfill', 'batchOwner',
+  'addBranch', 'setEntity', 'importExcel', 'importJSON', 'batchFulfill', 'batchOwner',
   'submitBatchOwner', 'submitBatchFulfill', 'newTodo', 'todoToggle', 'delTodo', 'saveTodo', 'set'];
 function guardWrite(act) {
   if (WRITE_ACTS.indexOf(act) >= 0 && !canEdit()) { toast('只读账号无修改权限'); return false; }
@@ -1637,7 +1738,7 @@ function render() {
   bell.textContent = n; bell.className = n ? '' : 'zero';
   const fn = VIEWS[UI.route] || VIEWS.dashboard;
   document.getElementById('view').innerHTML = fn();
-  if (UI.route === 'base') updateSyncPill();
+  updateSyncPill();
   if (UI.route === 'todo' && typeof updateCalc === 'function') updateCalc();
   window.scrollTo({ top: 0 });
 }
@@ -1859,7 +1960,7 @@ VIEWS.dashboard = function () {
 
   return `
   <div class="page-head">
-    <div><h2>采购数据看板</h2><p>双源四表联动 · 数据截至 ${esc(today())} · 预算池 ${DB.projects.length} 个项目</p></div>
+    <div><h2>采购数据看板</h2><p>数据截至 ${esc(today())} · 项目预算池 ${DB.projects.length} 个 · 采购执行实时汇总</p></div>
     <div class="sp">
       <button class="btn" data-act="exportDaily">导出主台账</button>
       <button class="btn primary" data-act="newOrder">+ 新建采购单</button>
@@ -1905,7 +2006,6 @@ VIEWS.dashboard = function () {
             <div class="bb" style="height:${Math.max(2, t.amount / maxT * 100)}%"></div>
             <div class="cl">${esc(t.label)}</div></div>`).join('')}
         </div>
-        <div style="font-size:11px;color:var(--muted2);margin-top:8px">柱高按最大月归一化，单位万元；高亮为当前月</div>
       </div>
     </div>
     <div class="card">
@@ -2145,8 +2245,7 @@ VIEWS.ledger = function () {
     </div>
   </div>
   <div class="sec-note">
-    外包表：<b>节点金额-不含税 = 节点金额 ÷ (1+税率)</b>，<b>归属年份</b> 取合同签署时间（无则取申请日期）。
-    固定资产/低值易耗品：<b>含税单价 = 节点金额 ÷ 数量</b>。原表即 01/03/04/05 四张表，无 02，编号沿用。
+    金额换算：外包节点金额（不含税）= 节点金额 ÷（1 + 税率）；固定资产、低值易耗品含税单价 = 节点金额 ÷ 数量。
   </div>
   <div class="tabs">
     ${tabs.map(t => `<div class="tab ${kind === t.k ? 'on' : ''}" data-act="ledgerTab" data-k="${t.k}">${t.n}（${ledgerRows(t.k).length}）</div>`).join('')}
@@ -2396,7 +2495,7 @@ VIEWS.base = function () {
 
   return `
   <div class="page-head">
-    <div><h2>基础信息中心</h2><p>双源字典 · 分支主体映射与项目预算池 · 修改后全链路实时刷新</p></div>
+    <div><h2>基础信息中心</h2><p>统一维护分支机构、签约主体与项目预算</p></div>
     <div class="sp"><button class="btn" data-act="exportJSON">导出数据备份</button></div>
   </div>
 
@@ -2490,11 +2589,9 @@ VIEWS.base = function () {
           <button class="btn sm" data-act="importJSON">导入 JSON</button>
           <button class="btn sm" data-act="importExcel">导入 Excel</button>
           <button class="btn sm" data-act="exportDaily">导出主台账</button>
-          <button class="btn sm danger" data-act="resetDemo">恢复示例数据</button>
         </div>
-        <div style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.9">
-          当前数据保存在浏览器 localStorage。换设备或清理缓存会丢失，建议定期导出备份。<br>
-          Excel 导入支持《日常采购实时更新》表头，自动按列名映射。
+        <div style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7">
+          日常修改自动同步；建议定期导出 JSON，作为独立数据备份。
         </div>
       </div>
     </div>
@@ -2515,7 +2612,7 @@ VIEWS.base = function () {
           <div style="font-size:12.5px;line-height:2;color:var(--muted)">
             权限范围：${role() === 'admin' ? '全部模块 + 基础信息 + 成员与日志' : role() === 'buyer' ? '建单、改单、台账、导出' : '只读查看与导出'}<br>
             上次同步：${DB.settings.cloud && DB.settings.cloud.lastSync ? esc(new Date(DB.settings.cloud.lastSync).toLocaleString('zh-CN')) : '尚未同步'}<br>
-            同步方式：一单一行，只上传你改过的单据，不会覆盖同事的编辑。
+            同步方式：采购单独立同步，保留其他成员的修改。
           </div>
         </div>
         <div>
@@ -2523,9 +2620,6 @@ VIEWS.base = function () {
             <button class="btn sm" data-act="refreshData">刷新数据</button>
             ${isAdmin() ? '<button class="btn sm" data-act="goUsers">成员管理</button><button class="btn sm" data-act="goLogs">操作日志</button>' : ''}
             <button class="btn sm" data-act="logout">退出登录</button>
-          </div>
-          <div class="sec-note" style="margin-top:12px">
-            成员由管理员在「成员管理」中审批并分配角色；新成员用工作邮箱自助注册，未审批前看不到任何数据。
           </div>
         </div>
       </div>
@@ -2965,9 +3059,6 @@ function handleAct(act, el, e) {
     case 'exportJSON': exportJSON(); break;
     case 'importJSON': importJSON(); break;
     case 'importExcel': importExcel(); break;
-    case 'resetDemo':
-      if (!confirm('将清空当前数据并恢复示例数据，确认？')) return;
-      localStorage.removeItem(KEY); DB = defaultDB(); save(); toast('已恢复示例数据'); break;
     case 'pickProj': pickProj(d.code); break;
     case 'clearProj': {
       const m = document.querySelector('.modal');
