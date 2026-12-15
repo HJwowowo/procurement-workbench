@@ -2634,8 +2634,8 @@ function selHTML(name, opts, val, placeholder) {
   return `<select name="${name}">${placeholder ? `<option value="">${placeholder}</option>` : ''}
     ${opts.map(o => `<option value="${esc(o)}" ${String(val) === String(o) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
 }
-function inp(name, val, type, ph) {
-  return `<input name="${name}" type="${type || 'text'}" value="${esc(val == null ? '' : val)}" placeholder="${esc(ph || '')}">`;
+function inp(name, val, type) {
+  return `<input name="${name}" type="${type || 'text'}" value="${esc(val == null ? '' : val)}">`;
 }
 function taxSel(name, val) {
   const rates = [0.13, 0.09, 0.06, 0.03, 0.01, 0];
@@ -2652,7 +2652,7 @@ function orderFormHTML(o, isNew) {
   <div class="modal-body">
     <div class="form-sec">一、单据基础</div>
     <div class="frm-grid">
-      <div class="fld"><label>采购申请单编号 *</label>${inp('reqNo', o.reqNo, 'text', '如 TJ-XZ-202612150001')}</div>
+      <div class="fld"><label>采购申请单编号 *</label>${inp('reqNo', o.reqNo, 'text')}</div>
       <div class="fld"><label>采购申请日期 *</label>${inp('reqDate', o.reqDate, 'date')}</div>
       <div class="fld"><label>流程到达采购部日期</label>${inp('arriveDeptDate', o.arriveDeptDate, 'date')}</div>
       <div class="fld"><label>分支机构 *</label>
@@ -2661,9 +2661,9 @@ function orderFormHTML(o, isNew) {
         <input name="entity" value="${esc(o.entity || entityOf(o.branch))}" readonly style="background:#F8FAFC;color:var(--muted)"></div>
       <div class="fld"><label>录入月份（自动）</label>
         <input name="month" value="${esc(o.month || monthLabel(o.reqDate))}" readonly style="background:#F8FAFC;color:var(--muted)"></div>
-      <div class="fld"><label>采购负责人 *</label>${inp('owner', o.owner, 'text', '如 李云云')}</div>
-      <div class="fld"><label>采购申请部门 *</label>${inp('dept', o.dept, 'text', '如 展车中心')}</div>
-      <div class="fld"><label>采购申请人</label>${inp('applicant', o.applicant, 'text', '如 孔雯雯')}</div>
+      <div class="fld"><label>采购负责人 *</label>${inp('owner', o.owner, 'text')}</div>
+      <div class="fld"><label>采购申请部门 *</label>${inp('dept', o.dept, 'text')}</div>
+      <div class="fld"><label>采购申请人</label>${inp('applicant', o.applicant, 'text')}</div>
     </div>
 
     <div class="form-sec">二、项目与预算（选择项目编号，项目名称自动带出）</div>
@@ -2687,7 +2687,7 @@ function orderFormHTML(o, isNew) {
     <div class="form-sec">三、采购内容</div>
     <div class="frm-grid">
       <div class="fld"><label>类别 *</label>${selHTML('category', CATS, o.category)}</div>
-      <div class="fld span2"><label>采购内容 *</label>${inp('content', o.content, 'text', '如 高精度三坐标测量仪及工装夹具')}</div>
+      <div class="fld span2"><label>采购内容 *</label>${inp('content', o.content, 'text')}</div>
       <div class="fld span2"><label>规格</label>${inp('spec', o.spec)}</div>
       <div class="fld"><label>数量</label>${inp('qty', o.qty, 'number')}</div>
       <div class="fld span3"><label>采购申请原因</label><textarea name="reason" rows="2">${esc(o.reason)}</textarea></div>
@@ -2700,8 +2700,8 @@ function orderFormHTML(o, isNew) {
       <div class="fld"><label>节点金额（含税，计入预算池）*</label>
         <input name="nodeAmount" type="number" value="${num(o.nodeAmount)}" step="0.01" data-act="nodeAmount">
         <div class="hint" id="budgetHint"></div></div>
-      <div class="fld span2"><label>定点单位（供应商）*</label>${inp('supplier', o.supplier, 'text', '如 上海森立实业发展有限公司')}</div>
-      <div class="fld"><label>付款要求</label>${inp('payTerms', o.payTerms, 'text', '如 预付30%，验收后70%')}</div>
+      <div class="fld span2"><label>定点单位（供应商）*</label>${inp('supplier', o.supplier, 'text')}</div>
+      <div class="fld"><label>付款要求</label>${inp('payTerms', o.payTerms, 'text')}</div>
     </div>
 
     <div class="form-sec">五、合同与合规附件</div>
@@ -2750,7 +2750,7 @@ function orderFormHTML(o, isNew) {
     <div class="form-sec">八、状态与其他</div>
     <div class="frm-grid">
       <div class="fld"><label>履行状态</label>${selHTML('fulfillStatus', FULFILL, o.fulfillStatus)}</div>
-      <div class="fld span2"><label>文件夹名称</label>${inp('folderName', o.folderName, 'text', '如 2026/展车中心/普拉多改装')}</div>
+      <div class="fld span2"><label>文件夹名称</label>${inp('folderName', o.folderName, 'text')}</div>
       <div class="fld span3"><label>备注（状态为暂停时必填原因）</label><textarea name="notes" rows="2">${esc(o.notes)}</textarea></div>
     </div>
   </div>
@@ -3163,7 +3163,7 @@ function openTodoForm() {
     <div class="modal-body">
       <div class="fld" style="margin-bottom:12px"><label>负责人</label>
         <input id="todoOwner" list="ownerList" placeholder="输入姓名"><datalist id="ownerList">${owners.map(o => `<option value="${esc(o)}">`).join('')}</datalist></div>
-      <div class="fld" style="margin-bottom:12px"><label>待办内容</label><textarea id="todoText" rows="3" placeholder="如：催三坐标付款审批"></textarea></div>
+      <div class="fld" style="margin-bottom:12px"><label>待办内容</label><textarea id="todoText" rows="3"></textarea></div>
       <div class="fld"><label>截止日期</label><input id="todoDue" type="date" value="${shiftDay(3)}"></div>
     </div>
     <div class="modal-foot"><div class="sp"><button class="btn" data-act="closeModal">取消</button>
