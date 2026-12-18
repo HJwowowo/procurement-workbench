@@ -926,8 +926,21 @@ async function fetchRemoteOrderMap(ids) {
   (await r.json()).forEach(row => { map[row.id] = row; });
   return map;
 }
+function stableOrderJSON(value) {
+  const source = typeof value === 'string' ? JSON.parse(value) : value;
+  const normalize = item => {
+    if (Array.isArray(item)) return item.map(normalize);
+    if (item && typeof item === 'object') {
+      const out = {};
+      Object.keys(item).sort().forEach(key => { out[key] = normalize(item[key]); });
+      return out;
+    }
+    return item;
+  };
+  return JSON.stringify(normalize(source));
+}
 function remoteOrderJSON(row) {
-  return row && row.data ? JSON.stringify(mkOrder(Object.assign({}, row.data, { id: row.id }))) : '';
+  return row && row.data ? stableOrderJSON(mkOrder(Object.assign({}, row.data, { id: row.id }))) : '';
 }
 async function duplicateReqNoRemote(order) {
   if (!order.reqNo) return false;
@@ -958,7 +971,7 @@ async function syncNow() {
     const candidates = [], seen = {};
     DB.orders.forEach(o => {
       seen[o.id] = 1;
-      if (PUSHED[o.id] !== JSON.stringify(o)) candidates.push(o);
+      if (PUSHED[o.id] !== stableOrderJSON(o)) candidates.push(o);
     });
     const goneCandidates = Object.keys(PUSHED).filter(id => !seen[id]);
     const existingIds = candidates.filter(o => PUSHED[o.id]).map(o => o.id);
@@ -999,7 +1012,7 @@ async function syncNow() {
         body: JSON.stringify(rows)
       });
       if (!r.ok) throw new Error('写入采购单失败 HTTP ' + r.status);
-      changed.forEach(o => { PUSHED[o.id] = JSON.stringify(o); });
+      changed.forEach(o => { PUSHED[o.id] = stableOrderJSON(o); });
       await writeLogs(changeLogs);
     }
     if (gone.length) {
@@ -1135,7 +1148,7 @@ async function loadAll() {
   });
 
   PUSHED = {};
-  DB.orders.forEach(o => { PUSHED[o.id] = JSON.stringify(o); });
+  DB.orders.forEach(o => { PUSHED[o.id] = stableOrderJSON(o); });
   META_JSON = meta ? JSON.stringify({ settings: meta.settings, branches: meta.branches, projects: meta.projects, todos: meta.todos }) : '';
   LAST_PULL = rows.reduce((latest, row) => {
     const t = Date.parse(row.updated_at || '');
@@ -1174,7 +1187,7 @@ async function pollChanges() {
       const t = Date.parse(rw.updated_at || '');
       if (Number.isFinite(t) && t > Date.parse(LAST_PULL)) LAST_PULL = rw.updated_at;
       const cur = DB.orders.find(o => o.id === rw.id);
-      const dirty = cur && PUSHED[rw.id] !== JSON.stringify(cur);
+      const dirty = cur && PUSHED[rw.id] !== stableOrderJSON(cur);
       if (rw.deleted) {
         if (dirty) { conflicts++; return; }
         if (cur) { DB.orders = DB.orders.filter(o => o.id !== rw.id); touched = true; }
@@ -1184,11 +1197,11 @@ async function pollChanges() {
       if (!cur) {
         if (rw.data && rw.data.reqNo && DB.orders.some(o => o.reqNo === rw.data.reqNo)) { conflicts++; return; }
         const next = mkOrder(Object.assign({}, rw.data, { id: rw.id }));
-        DB.orders.push(next); PUSHED[rw.id] = JSON.stringify(next); touched = true;
+        DB.orders.push(next); PUSHED[rw.id] = stableOrderJSON(next); touched = true;
       } else if (!dirty) {
         const next = mkOrder(Object.assign({}, rw.data, { id: rw.id }));
-        if (JSON.stringify(next) !== JSON.stringify(cur)) { Object.assign(cur, next); touched = true; }
-        PUSHED[rw.id] = JSON.stringify(next);
+        if (stableOrderJSON(next) !== stableOrderJSON(cur)) { Object.assign(cur, next); touched = true; }
+        PUSHED[rw.id] = stableOrderJSON(next);
       } else if (remoteOrderJSON(rw) !== PUSHED[rw.id]) {
         conflicts++;
       }
