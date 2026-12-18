@@ -435,21 +435,26 @@ table.tbl tbody tr:hover{background:#F8FAFF}
 }
 /* 多物料编辑与完整核心台账 */
 .form-sec-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.items-editor{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#F8FAFC}
-.item-row{display:grid;grid-template-columns:30px minmax(220px,1.35fr) minmax(160px,1fr) 90px 32px;gap:9px;align-items:start;padding:10px 12px;border-bottom:1px solid #E9EEF4;background:#fff}
-.item-row:last-child{border-bottom:0}
-.item-row:focus-within{background:#FBFDFF}
-.item-head{background:#F4F7FB;color:var(--muted);font-size:12px;font-weight:600;padding-top:8px;padding-bottom:8px}
-.item-index{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-top:8px;border-radius:7px;background:#EEF3FA;color:#52637A;font-size:12px;font-weight:700}
-.item-row textarea,.item-row input{width:100%;min-width:0;border:1px solid #D9E2EC;border-radius:8px;background:#fff;color:var(--text);font:inherit;font-size:13px;padding:8px 10px;outline:none;transition:border-color .15s,box-shadow .15s}
-.item-row textarea{min-height:40px;line-height:1.5;resize:vertical}
-.item-row input{height:40px}
-.item-row textarea:focus,.item-row input:focus{border-color:#7EA4E6;box-shadow:0 0 0 3px rgba(36,91,219,.08)}
-.item-del{width:30px;height:30px;margin-top:5px;border:0;border-radius:8px;background:transparent;color:#98A2B3;font-size:20px;cursor:pointer}
+.items-editor{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#F4F7FB}
+#itemList{display:grid;gap:12px;padding:12px}
+.item-row{display:block;border:1px solid #DFE7F0;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(26,45,70,.035);overflow:hidden}
+.item-row:focus-within{border-color:#B8CDE9;box-shadow:0 3px 14px rgba(36,91,219,.07)}
+.item-title{display:flex;align-items:center;gap:9px;padding:10px 13px;background:#F7F9FC;border-bottom:1px solid #E8EEF4;color:#34465C;font-size:13px}
+.item-index{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:7px;background:#E7EFFA;color:#315C9C;font-size:12px;font-weight:700}
+.item-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px}
+.item-fld{min-width:0}
+.item-fld.span2{grid-column:span 2}
+.item-fld label{display:block;margin-bottom:6px;color:#66788D;font-size:12px;font-weight:600}
+.item-row textarea,.item-row input,.item-row select{width:100%;min-width:0;border:1px solid #D9E2EC;border-radius:8px;background:#fff;color:var(--text);font:inherit;font-size:13px;padding:8px 10px;outline:none;transition:border-color .15s,box-shadow .15s}
+.item-row textarea{min-height:54px;line-height:1.5;resize:vertical}
+.item-row input,.item-row select{height:40px}
+.item-row textarea:focus,.item-row input:focus,.item-row select:focus{border-color:#7EA4E6;box-shadow:0 0 0 3px rgba(36,91,219,.08)}
+.item-del{width:30px;height:30px;margin-left:auto;border:0;border-radius:8px;background:transparent;color:#98A2B3;font-size:20px;cursor:pointer}
 .item-del:hover{background:#FEF2F2;color:#DC2626}
 .item-del:disabled{opacity:.25;cursor:not-allowed}
-.items-summary{padding:9px 14px;text-align:right;color:var(--muted);font-size:12px;background:#F8FAFC;border-top:1px solid #E9EEF4}
+.items-summary{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;padding:11px 14px;text-align:right;color:var(--muted);font-size:12px;background:#F8FAFC;border-top:1px solid #E9EEF4}
 .items-summary b{color:var(--text);margin:0 3px}
+.order-total{display:flex;align-items:center;min-height:40px;padding:8px 12px;border:1px solid #DCE6F2;border-radius:8px;background:#F5F8FC;color:#1E4E9B;font-size:16px;font-weight:700}
 #supplierPop{position:fixed;z-index:300;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 40px rgba(15,23,42,.18);overflow:auto;padding:4px}
 #supplierPop[hidden]{display:none}
 .supplier-ci span{white-space:normal;line-height:1.5}
@@ -475,18 +480,16 @@ table.tbl tbody tr:hover{background:#F8FAFF}
 body.ro [data-act="acceptOrder"],body.ro [data-act="confirmAccept"],body.ro [data-act="addItem"],body.ro [data-act="removeItem"],
 body.ro [data-act="addSupplier"],body.ro [data-act="saveSupplier"],body.ro [data-act="quickDone"],
 body.ro [data-act="sel"],body.ro [data-act="selAll"]{display:none!important}
+@media(max-width:1200px){.item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){
   .orders-ledger-wrap{max-height:calc(100vh - 290px);min-height:300px}
   .orders-ledger .sticky-op{min-width:100px;max-width:100px}
   .orders-ledger .row-actions{flex-direction:column;align-items:stretch;white-space:normal}
   .orders-ledger .row-actions .btn{width:100%;justify-content:center}
-  .item-head{display:none}
-  .item-row{grid-template-columns:28px minmax(0,1fr) 32px;gap:8px;padding:12px 10px}
-  .item-row .item-index{grid-column:1;grid-row:1 / 4;margin-top:5px}
-  .item-row textarea[data-item-field="content"]{grid-column:2;grid-row:1}
-  .item-row textarea[data-item-field="spec"]{grid-column:2;grid-row:2}
-  .item-row input[data-item-field="qty"]{grid-column:2;grid-row:3}
-  .item-row .item-del{grid-column:3;grid-row:1 / 4;margin-top:5px}
+  .item-grid{grid-template-columns:1fr;padding:12px;gap:10px}
+  .item-fld.span2{grid-column:span 1}
+  #itemList{padding:9px;gap:10px}
+  .items-summary{justify-content:flex-start;text-align:left}
   .cell-lines{min-width:160px}
 }
 </style>
@@ -531,15 +534,16 @@ body.ro [data-act="sel"],body.ro [data-act="selAll"]{display:none!important}
 /* ============================================================
    0. 常量 / 工具
    ============================================================ */
-const CATS = ['外包', '固定资产', '低值易耗品', '其他'];
-const FULFILL = ['进行中', '已完成', '暂停', '已取消'];
-const FULFILL_CLASS = { '未开始': 'p-grey', '进行中': 'p-blue', '履行中': 'p-blue', '已完成': 'p-green', '暂停': 'p-amber', '已取消': 'p-grey' };
+const CATS = ['外包', '租人', '固定资产', '低值易耗品', '其他'];
+const FULFILL = ['进行中', '结束', '暂停', '终止', '尚未启动', '合同未签'];
+const FULFILL_CLASS = { '尚未启动': 'p-grey', '进行中': 'p-blue', '履行中': 'p-blue', '结束': 'p-green', '暂停': 'p-amber', '终止': 'p-grey', '合同未签': 'p-amber' };
 const STOCK = ['待到货', '部分入库', '已入库', '现场直用/免入库'];
-const PROC_TYPE = ['询比价', '招标采购', '框架协议执行', '直接采购', '单一来源'];
-const PROC_NEW = ['货物类', '服务类', '工程类', '外包类', '框架类'];
-const PAY_METHOD = ['电汇/公对公转账', '银行承兑', '月结30天', '月结60天', '现金/备用金'];
+const PROC_TYPE = ['技术服务', '咨询服务', '模型采购', '模具采购', '测量服务', '材料采购', '样车试制', '车辆采购', '其他采购', '实验费用', '运费'];
+const PROC_NEW = ['技术咨询', '试验', '检测及诊断', '技术承包', '材料及零部件', '模具（模具、夹具、检具）', '模型', '加工服务', '样车', '量产车（贸易）', '咨询服务'];
+const PAY_METHOD = ['网上划款', '承兑汇票', '抵债', '现金', '其他'];
 const INVOICE_TYPE = ['专票', '普票', '收据', '无票'];
 const YES_NO = ['有', '无'];
+const YES_NO_SIMPLE = ['是', '否'];
 const KEY = 'procurement_workbench_v1';
 // 项目自带的同步底座（publishable key 为低权限、设计上可公开的密钥）
 const CLOUD_DEFAULT = { url: 'https://cpucemjdvkimafegyabk.supabase.co', key: 'sb_publishable_iZyhhA6s6zBeLipTY4VmSg_LYrCkb3c', table: 'workbench_state' };
@@ -640,7 +644,61 @@ function syncPill(mode, text) {
 /* ============================================================
    3. 数据模型
    ============================================================ */
+function normalizeYesNo(v) {
+  if (v === '有' || v === '是') return '是';
+  if (v === '无' || v === '否') return '否';
+  return v || '';
+}
+function normalizeFulfill(v) {
+  return ({ '已完成': '结束', '已取消': '终止', '未开始': '尚未启动', '履行中': '进行中' })[v] || v || '进行中';
+}
+function normalizePayMethod(v) {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  if (PAY_METHOD.includes(s)) return s;
+  if (s === '电汇/公对公转账' || s === '电汇' || s === '公对公转账') return '网上划款';
+  if (s === '银行承兑' || s === '承兑') return '承兑汇票';
+  if (s === '现金/备用金') return '现金';
+  return '其他';
+}
+function safeFolderPart(v) {
+  return String(v == null ? '' : v).replace(/[\\/:*?"<>|]/g, '_').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function folderNameFor(order, item) {
+  const o = order || {}, it = item || {};
+  const project = [o.dept, o.projectCode, o.projectName].map(safeFolderPart).filter(Boolean).join('+');
+  const amount = num(it.nodeAmount);
+  const parts = [o.reqDate, o.reqNo, o.contractNo, project, o.supplier, it.content,
+    amount ? String(round2(amount)) + '元' : '', '发票验收单'];
+  return parts.map(safeFolderPart).filter(Boolean).join('-');
+}
+function mkItem(raw, order) {
+  const o = order || {}, src = raw || {};
+  const it = Object.assign({
+    id: uid('i'), content: o.content || '', spec: o.spec || '', qty: num(o.qty), category: o.category || '其他',
+    awardAmount: num(o.awardAmount), taxRate: o.taxRate == null || o.taxRate === '' ? 0.13 : num(o.taxRate), nodeAmount: num(o.nodeAmount),
+    payTerms: o.payTerms || '', payMethod: o.payMethod || '网上划款',
+    procType: o.procType || '其他采购', procTypeNew: o.procTypeNew || ''
+  }, src);
+  it.id = it.id || uid('i');
+  it.content = String(it.content || '').trim();
+  it.spec = String(it.spec || '').trim();
+  it.qty = num(it.qty);
+  it.category = String(it.category || '其他').trim();
+  it.awardAmount = num(it.awardAmount);
+  it.taxRate = num(it.taxRate);
+  it.nodeAmount = num(it.nodeAmount);
+  it.payTerms = String(it.payTerms || '').trim();
+  const oldPay = String(it.payMethod || '').trim();
+  if (/月结/.test(oldPay) && !it.payTerms) it.payTerms = oldPay;
+  else if (oldPay && !PAY_METHOD.includes(oldPay) && normalizePayMethod(oldPay) === '其他' && !it.payTerms && !['电汇/公对公转账', '银行承兑', '现金/备用金'].includes(oldPay)) it.payTerms = oldPay;
+  it.payMethod = normalizePayMethod(oldPay) || '其他';
+  it.procType = String(it.procType || '').trim();
+  it.procTypeNew = String(it.procTypeNew || '').trim();
+  return it;
+}
 function mkOrder(o) {
+  const src = o || {};
   const out = Object.assign({
     id: uid('p'),
     reqNo: '', branch: '天津', entity: '',
@@ -652,27 +710,48 @@ function mkOrder(o) {
     orderDate: '', estArrive: '', actArrive: '', stockStatus: '待到货',
     hasQuote: '无', hasInquiry: '无', hasSpecial: '无',
     contractNo: '', contractDate: '',
-    payMethod: '电汇/公对公转账', procType: '询比价', procTypeNew: '货物类',
-    hasNda: '无', hasTechAgree: '无',
+    payMethod: '网上划款', procType: '其他采购', procTypeNew: '',
+    hasNda: '否', hasTechAgree: '否',
     invoiceType: '', invoiceNo: '', invoiceDate: '',
     actAccept: '', submitFinDate: '', oaPayDate: '', payFlowNo: '', actPay: '',
     estAccept: '', estPay: '', folderName: '',
     fulfillStatus: '进行中', hasFramework: '',
     owner: '', notes: '', nodes: [], items: []
-  }, o);
-  const legacy = [{ id: uid('i'), content: out.content || '', spec: out.spec || '', qty: num(out.qty) }];
-  const source = Array.isArray(out.items) && out.items.length ? out.items : legacy;
-  out.items = source.map(it => ({
-    id: it.id || uid('i'),
-    content: String(it.content || '').trim(),
-    spec: String(it.spec || '').trim(),
-    qty: num(it.qty)
-  }));
+  }, src);
+  const legacy = [mkItem({}, out)];
+  const source = Array.isArray(src.items) && src.items.length ? src.items : legacy;
+  out.items = source.map(it => mkItem(it, out));
   if (!out.items.length) out.items = legacy;
+  const joined = key => [...new Set(out.items.map(it => String(it[key] || '').trim()).filter(Boolean))].join('、');
   out.content = out.items.map(it => it.content).join('\n');
   out.spec = out.items.map(it => it.spec).join('\n');
   out.qty = out.items.reduce((sum, it) => sum + num(it.qty), 0);
+  out.category = joined('category') || '其他';
+  out.awardAmount = round2(out.items.reduce((sum, it) => sum + num(it.awardAmount), 0));
+  out.nodeAmount = round2(out.items.reduce((sum, it) => sum + num(it.nodeAmount), 0));
+  out.taxRate = out.items.every(it => num(it.taxRate) === num(out.items[0].taxRate)) ? num(out.items[0].taxRate) : '';
+  ['payTerms', 'payMethod', 'procType', 'procTypeNew'].forEach(key => { out[key] = joined(key); });
+  out.hasNda = normalizeYesNo(out.hasNda);
+  out.hasTechAgree = normalizeYesNo(out.hasTechAgree);
+  out.hasFramework = normalizeYesNo(out.hasFramework);
+  out.fulfillStatus = normalizeFulfill(out.fulfillStatus);
+  out.month = monthLabel(out.reqDate);
+  out.folderName = out.items.map(it => folderNameFor(out, it)).join('\n');
   return out;
+}
+function orderItems(o) { return o && Array.isArray(o.items) && o.items.length ? o.items : [mkItem({}, o || {})]; }
+function flattenOrders(source) {
+  const list = Array.isArray(source) ? source : DB.orders;
+  return list.flatMap(o => {
+    if (o && o.orderRef) return [o];
+    return orderItems(o).map((it, index) => {
+      const r = rowCalc(Object.assign({}, o, it, {
+        id: o.id, orderId: o.id, itemId: it.id, itemIndex: index + 1, orderRef: o
+      }));
+      r.folderName = folderNameFor(o, it);
+      return r;
+    });
+  });
 }
 const entityOf = s => (DB.branches.find(b => b.short === s) || {}).entity || '';
 
@@ -703,13 +782,13 @@ function normalizeDB(raw) {
     if (name && !supplierMap.has(name.toLowerCase())) supplierMap.set(name.toLowerCase(), { id: uid('s'), name });
   });
   out.suppliers = Array.from(supplierMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
-  out.version = 5;
-  // v3 迁移：履约状态统一为「进行中」，框架协议默认留空
+  out.version = 6;
+  // v3 迁移：早期版本履约状态统一为「进行中」，框架协议默认留空
   if (num(raw.version) < 3) {
     out.orders.forEach(o => { o.fulfillStatus = '进行中'; });
     out.orders.forEach(o => { if (o.hasFramework === '否') o.hasFramework = ''; });
-    out.version = 3;
   }
+  // v6 迁移：旧采购单保留为一项物料，状态、协议和付款方式只转换显示口径。
   return out;
 }
 
@@ -1555,7 +1634,7 @@ function demoOrders() {
 function defaultDB() {
   const orders = demoOrders();
   return {
-    version: 5,
+    version: 6,
     origin: 'seed',
     updatedAt: new Date().toISOString(),
     settings: { inquiryThreshold: 20000, warnRatio: 80, dateBuffer: 3, frameworkCountsBudget: true, cloud: { enabled: true, url: CLOUD_DEFAULT.url, key: CLOUD_DEFAULT.key, table: CLOUD_DEFAULT.table } },
@@ -1583,59 +1662,58 @@ function loadDB() {
 const APPLY_COLS = [
   { k: '_sn', t: '序号' }, { k: 'reqDate', t: '采购申请日期' }, { k: 'arriveDeptDate', t: '流程到达采购部日期' },
   { k: 'month', t: '录入月份' }, { k: 'reqNo', t: '采购申请单编号' }, { k: 'branch', t: '分支机构' },
-  { k: 'projectName', t: '项目名称' }, { k: 'projectCode', t: '项目编码' }, { k: 'presaleNo', t: '售前编号' },
+  { k: 'projectName', t: '项目名称' }, { k: 'projectCode', t: '立项编号' }, { k: 'presaleNo', t: '售前编号' },
   { k: 'dept', t: '采购申请部门' }, { k: 'applicant', t: '采购申请人' }, { k: 'category', t: '类别' },
   { k: 'content', t: '采购内容' }, { k: 'reason', t: '采购申请原因' }, { k: 'budget', t: '预算（元）', n: 1 },
-  { k: 'awardAmount', t: '定点金额（含税元）', n: 1 }, { k: 'supplier', t: '供应商' },
-  { k: 'hasQuote', t: '最终报价单盖章版' }, { k: 'hasInquiry', t: '询价对比表/>2万元' },
+  { k: 'awardAmount', t: '定点金额（含税元）', n: 1 }, { k: 'supplier', t: '定点单位' },
+  { k: 'hasQuote', t: '最终报价单盖章版' }, { k: 'hasInquiry', t: '询价对比表\n>2万元' },
   { k: 'hasSpecial', t: '特批申请单' }, { k: 'contractNo', t: '采购合同编号' }, { k: 'owner', t: '采购负责人' }
 ];
 
 const LEDGER_DEF = {
   outs: {
-    name: '01合同-外包项目采购台账',
+    name: '01-合同-外包项目采购台账',
     cols: [
-      { k: '_sn', t: '序号' }, { k: 'branch', t: '分支机构' }, { k: 'applicant', t: '申请人' }, { k: 'owner', t: '负责人' },
-      { k: 'entity', t: '采购合同签订主体/（甲方）' }, { k: 'month', t: '录入月份' }, { k: 'reqNo', t: '采购申请单编号' },
-      { k: 'contractNo', t: '采购合同编号' }, { k: 'contractDate', t: '采购合同签署时间' },
-      { k: 'projectName', t: '内部项目名称' }, { k: 'projectName', t: '主项目名称' },
-      { k: 'projectCode', t: '内部项目编号' }, { k: 'presaleNo', t: '主项目编号' },
-      { k: 'supplier', t: '供应商名称' }, { k: 'content', t: '采购内容' }, { k: 'nodeName', t: '验收节点' },
-      { k: 'nodeExcl', t: '节点金额-不含税/元', n: 1 }, { k: 'taxRate', t: '税率', p: 1 },
-      { k: 'nodeAmount', t: '节点金额-含税/元', n: 1 }, { k: 'awardAmount', t: '总金额-含税/元', n: 1 },
+      { k: '_sn', t: '序号' }, { k: 'branch', t: '分支机构' }, { k: 'applicant', t: '采购申请人' },
+      { k: 'owner', t: '采购负责人' }, { k: 'branch', t: '分支机构' }, { k: 'month', t: '录入月份' },
+      { k: 'reqNo', t: '采购申请单编号' }, { k: 'contractNo', t: '采购合同编号' }, { k: 'contractDate', t: '合同签订日期' },
+      { k: 'projectName', t: '项目名称' }, { k: 'mainProjectName', t: '主项目名称' }, { k: 'projectCode', t: '立项编号' },
+      { k: 'mainProjectCode', t: '主项目编号' }, { k: 'supplier', t: '定点单位' }, { k: 'content', t: '采购内容' },
+      { k: 'payTerms', t: '付款要求' }, { k: 'nodeExcl', t: '节点金额-不含税/元', n: 1 }, { k: 'taxRate', t: '税率', p: 1 },
+      { k: 'nodeAmount', t: '节点金额', n: 1 }, { k: 'awardAmount', t: '定点金额（含税元）', n: 1 },
       { k: 'payMethod', t: '付款方式' }, { k: 'procType', t: '采购类型' }, { k: 'procTypeNew', t: '采购类型（新分类）' },
       { k: 'hasNda', t: '保密协议' }, { k: 'hasTechAgree', t: '技术协议' }, { k: 'fulfillStatus', t: '履行状态' },
       { k: 'invoiceType', t: '发票类别' }, { k: 'invoiceNo', t: '发票号码' }, { k: 'invoiceDate', t: '开票日期' },
       { k: 'actAccept', t: '实际验收日期' }, { k: 'submitFinDate', t: '验收单提交财务日期' },
       { k: 'oaPayDate', t: 'OA付款流程申请日期' }, { k: 'payFlowNo', t: '付款流程单号' }, { k: 'actPay', t: '付款日期' },
-      { k: 'estAccept', t: '预计验收时间' }, { k: 'estPay', t: '预计付款时间' },
-      { k: 'notes', t: '备注/（状态为暂停的备注原因）' }, { k: 'year', t: '归属年份' },
-      { k: 'owner', t: '采购负责人' }, { k: 'hasFramework', t: '是否为框架协议' }
+      { k: 'estAccept', t: '预计验收时间' }, { k: 'estPay', t: '预计付款时间' }, { k: 'entity', t: '采购合同签订主体\n（甲方）' },
+      { k: 'year', t: '归属年份' }, { k: 'owner', t: '采购负责人' }, { k: 'hasFramework', t: '是否为框架协议' },
+      { k: 'qty', t: '数量', n: 1 }, { k: 'unitPrice', t: '含税单价', n: 1 }
     ]
   },
   fixed: {
-    name: '03固定资产采购台账',
+    name: '03-固定资产采购台账',
     cols: [
       { k: '_sn', t: '序号' }, { k: 'branch', t: '分支机构' }, { k: 'applicant', t: '申请人' },
-      { k: 'entity', t: '采购合同签订主体/（甲方）' }, { k: 'month', t: '录入月份' }, { k: 'reqNo', t: '采购申请单编号' },
+      { k: 'entity', t: '采购合同签订主体\n（甲方）' }, { k: 'month', t: '录入月份' }, { k: 'reqNo', t: '采购申请单编号' },
       { k: 'contractNo', t: '采购合同编号' }, { k: 'contractDate', t: '采购合同签署时间' },
       { k: 'supplier', t: '供应商名称' }, { k: 'content', t: '采购内容' }, { k: 'nodeName', t: '验收节点' },
       { k: 'qty', t: '数量', n: 1 }, { k: 'unitPrice', t: '含税单价', n: 1 }, { k: 'taxRate', t: '税率', p: 1 },
-      { k: 'awardAmount', t: '含税总金额', n: 1 }, { k: 'invoiceType', t: '发票类别' }, { k: 'invoiceNo', t: '发票号码' },
+      { k: 'awardAmount', t: '定点金额（含税元）', n: 1 }, { k: 'invoiceType', t: '发票类别' }, { k: 'invoiceNo', t: '发票号码' },
       { k: 'invoiceDate', t: '开票日期' }, { k: 'actAccept', t: '实际验收日期' }, { k: 'actPay', t: '付款日期' },
       { k: 'estAccept', t: '预计验收时间' }, { k: 'estPay', t: '预计付款时间' }, { k: 'notes', t: '备注' },
       { k: 'owner', t: '采购负责人' }, { k: 'hasFramework', t: '是否为框架协议' }
     ]
   },
   other: {
-    name: '05其他类采购台账',
+    name: '05-其他类采购台账',
     cols: [
       { k: '_sn', t: '序号' }, { k: 'category', t: '类别' }, { k: 'branch', t: '分支机构' }, { k: 'applicant', t: '申请人' },
-      { k: 'entity', t: '采购合同签订主体/（甲方）' }, { k: 'month', t: '录入月份' }, { k: 'reqNo', t: '采购申请单编号' },
+      { k: 'entity', t: '采购合同签订主体\n（甲方）' }, { k: 'month', t: '录入月份' }, { k: 'reqNo', t: '采购申请单编号' },
       { k: 'contractNo', t: '采购合同编号' }, { k: 'contractDate', t: '采购合同签署时间' },
       { k: 'supplier', t: '供应商名称' }, { k: 'content', t: '采购内容' }, { k: 'nodeName', t: '验收节点' },
       { k: 'nodeAmount', t: '节点金额-含税/元', n: 1 }, { k: 'taxRate', t: '税率', p: 1 },
-      { k: 'awardAmount', t: '总金额-含税/元', n: 1 }, { k: 'invoiceType', t: '发票类别' }, { k: 'invoiceNo', t: '发票号码' },
+      { k: 'totalAmt', t: '总金额-含税/元', n: 1 }, { k: 'invoiceType', t: '发票类别' }, { k: 'invoiceNo', t: '发票号码' },
       { k: 'invoiceDate', t: '开票日期' }, { k: 'actAccept', t: '实际验收日期' }, { k: 'actPay', t: '付款日期' },
       { k: 'estAccept', t: '预计验收时间' }, { k: 'estPay', t: '预计付款时间' }, { k: 'notes', t: '备注' },
       { k: 'owner', t: '采购负责人' }, { k: 'hasFramework', t: '是否为框架协议' }
@@ -1643,40 +1721,41 @@ const LEDGER_DEF = {
   }
 };
 LEDGER_DEF.consumable = {
-  name: '04低值易耗品采购台账',
-  cols: LEDGER_DEF.fixed.cols.map(c => c.k === 'qty' ? c : Object.assign({}, c))
+  name: '04-低值易耗品采购台账',
+  cols: LEDGER_DEF.fixed.cols.map(c => c.k === 'awardAmount' ? { k: 'totalAmt', t: '总金额-含税/元', n: 1 } : Object.assign({}, c))
 };
 
 /* ============================================================
    5. 计算
    ============================================================ */
-const activeOrders = () => DB.orders.filter(o => o.fulfillStatus !== '已取消');
+const activeOrders = () => DB.orders.filter(o => o.fulfillStatus !== '终止');
 const isDelivered = o => !!(o.actArrive || o.stockStatus === '已入库' || o.stockStatus === '现场直用/免入库');
-const isFinished = o => o.fulfillStatus === '已完成' || !!o.actPay;
+const isFinished = o => o.fulfillStatus === '结束' || !!o.actPay;
 
 function budgetOf(p) { return p ? num(p.budget) : 0; }
 function usedOf(code) {
   if (!code) return 0;
   return DB.orders.reduce((s, o) => {
     if (o.projectCode !== code) return s;
-    if (o.fulfillStatus === '已取消') return s;
+    if (o.fulfillStatus === '终止') return s;
     if (!DB.settings.frameworkCountsBudget && o.hasFramework === '是') return s;
     return s + num(o.nodeAmount);
   }, 0);
 }
 function usedCountOf(code) {
-  return DB.orders.filter(o => o.projectCode === code && o.fulfillStatus !== '已取消').length;
+  return DB.orders.filter(o => o.projectCode === code && o.fulfillStatus !== '终止').length;
 }
 
 function rowCalc(o) {
   const r = Object.assign({}, o);
   r.entity = o.entity || entityOf(o.branch);
   r.nodeExcl = round2(num(o.nodeAmount) / (1 + num(o.taxRate)));
-  r.multiItem = Array.isArray(o.items) && o.items.length > 1;
-  r.unitPrice = r.multiItem ? null : (num(o.qty) > 0 ? round2(num(o.nodeAmount) / num(o.qty)) : 0);
-  r.year = yearOf(o.contractDate || o.reqDate);
-  r.nodeName = o.nodeName || (o.category === '外包' ? '验收付款节点' : '到货验收');
-  r.hasFramework = o.hasFramework || '';
+  r.multiItem = !o.orderRef && Array.isArray(o.items) && o.items.length > 1;
+  r.unitPrice = num(o.qty) > 0 ? round2(num(o.nodeAmount) / num(o.qty)) : 0;
+  r.totalAmt = num(o.nodeAmount);
+  r.year = yearOf(o.reqDate);
+  r.nodeName = o.nodeName || (o.category === '外包' || o.category === '租人' ? '验收付款节点' : '到货验收');
+  r.hasFramework = normalizeYesNo(o.hasFramework);
   return r;
 }
 function allSupplierNames() {
@@ -1707,15 +1786,15 @@ function ensureSupplier(name, skipLocalSave) {
 }
 
 function applyRows() {
-  return DB.orders.slice()
-    .sort((a, b) => String(a.reqDate).localeCompare(String(b.reqDate)) || String(a.reqNo).localeCompare(String(b.reqNo)))
-    .map((o, i) => { const r = rowCalc(o); r._sn = i + 1; return r; });
+  return flattenOrders(DB.orders)
+    .sort((a, b) => String(a.reqDate).localeCompare(String(b.reqDate)) || String(a.reqNo).localeCompare(String(b.reqNo)) || a.itemIndex - b.itemIndex)
+    .map((r, i) => { r._sn = i + 1; return r; });
 }
 function ledgerRows(kind) {
   const cat = kind === 'fixed' ? '固定资产' : kind === 'consumable' ? '低值易耗品' : kind === 'other' ? '其他' : '外包';
-  return DB.orders.filter(o => o.category === cat)
-    .slice().sort((a, b) => String(b.reqDate).localeCompare(String(a.reqDate)))
-    .map((o, i) => { const r = rowCalc(o); r._sn = i + 1; return r; });
+  return flattenOrders(DB.orders).filter(r => r.category === cat || (kind === 'outs' && r.category === '租人'))
+    .sort((a, b) => String(b.reqDate).localeCompare(String(a.reqDate)) || String(a.reqNo).localeCompare(String(b.reqNo)) || a.itemIndex - b.itemIndex)
+    .map((r, i) => { r._sn = i + 1; return r; });
 }
 
 /* ---------- 预警 ---------- */
@@ -1754,7 +1833,7 @@ const DATE_STEPS = [
 function dateWarnings() {
   const out = [], buf = num(DB.settings.dateBuffer) || 3;
   DB.orders.forEach(o => {
-    if (o.fulfillStatus === '已取消' || o.fulfillStatus === '已完成') return;
+    if (o.fulfillStatus === '终止' || o.fulfillStatus === '结束') return;
     DATE_STEPS.forEach(st => {
       if (!o[st.eta] || o[st.act]) return;
       const d = dayDiff(today(), o[st.eta]);
@@ -1781,7 +1860,7 @@ function dateWarnings() {
 function complianceWarnings() {
   const out = [], th = num(DB.settings.inquiryThreshold);
   DB.orders.forEach(o => {
-    if (o.fulfillStatus === '已取消') return;
+    if (o.fulfillStatus === '终止') return;
     if (num(o.nodeAmount) > th && o.hasInquiry !== '有') {
       out.push({
         pri: 4, lv: 'lv4', kind: 'compliance', tone: 'purple', icon: '⛊',
@@ -1813,7 +1892,9 @@ function groupBy(list, keyFn) {
     const k = keyFn(o) || '未填写';
     if (!m.has(k)) m.set(k, { name: k, amount: 0, count: 0, extra: new Set(), last: '' });
     const v = m.get(k);
-    v.amount += num(o.nodeAmount); v.count++;
+    v.amount += num(o.nodeAmount);
+    v.extra.add(o.orderId || o.id);
+    v.count = v.extra.size;
     if (String(o.reqDate) > v.last) v.last = o.reqDate;
   });
   return [...m.values()].sort((a, b) => b.amount - a.amount);
@@ -1826,7 +1907,7 @@ function monthTrend(n) {
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = d.getFullYear() + '-' + pad(d.getMonth() + 1);
-    const s = DB.orders.filter(o => o.fulfillStatus !== '已取消' && monthOf(o.reqDate) === key);
+    const s = DB.orders.filter(o => o.fulfillStatus !== '终止' && monthOf(o.reqDate) === key);
     arr.push({ key, label: (d.getMonth() + 1) + '月', amount: s.reduce((a, o) => a + num(o.nodeAmount), 0), count: s.length });
   }
   return arr;
@@ -1834,7 +1915,7 @@ function monthTrend(n) {
 function passSlicer(o) {
   const f = UI.slicer;
   if (f.branch && o.branch !== f.branch) return false;
-  if (f.cat && o.category !== f.cat) return false;
+  if (f.cat && !orderItems(o).some(it => it.category === f.cat)) return false;
   if (f.month && monthOf(o.reqDate) !== f.month) return false;
   return true;
 }
@@ -1983,7 +2064,7 @@ function exportXLS(sheets, filename) {
 
 /* ---------- 导出各表 ---------- */
 function sheetApply(rows) {
-  return { name: '01采购申请', cols: APPLY_COLS, rows: rows.map(r => APPLY_COLS.map(c => c.k === '_sn' ? r._sn : r[c.k])) };
+  return { name: '01采购申请', cols: APPLY_COLS, rows: rows.map(r => APPLY_COLS.map(c => c.k === 'budget' && r.itemIndex > 1 ? '' : r[c.k])) };
 }
 function sheetLedger(kind) {
   const def = LEDGER_DEF[kind], rows = ledgerRows(kind);
@@ -1999,27 +2080,37 @@ function exportAllLedgerXLS() {
   exportXLS(['outs', 'fixed', 'consumable', 'other'].map(sheetLedger), '02台账_四表全量_' + today() + '.xls');
 }
 const DAILY_COLS = [
+  { k: '_sn', t: '序号' },
   { k: 'owner', t: '采购负责人' }, { k: 'month', t: '录入月份' }, { k: 'reqDate', t: '采购申请日期' },
   { k: 'arriveDeptDate', t: '流程到达采购部日期' }, { k: 'reqNo', t: '采购申请单编号' }, { k: 'branch', t: '分支机构' },
-  { k: 'entity', t: '采购合同签订主体（甲方）' }, { k: 'presaleNo', t: '售前编号' }, { k: 'projectCode', t: '立项编号' },
+  { k: 'presaleNo', t: '售前编号' }, { k: 'projectCode', t: '立项编号' },
   { k: 'projectName', t: '项目名称' }, { k: 'dept', t: '采购申请部门' }, { k: 'applicant', t: '采购申请人' },
   { k: 'category', t: '类别' }, { k: 'content', t: '采购内容' }, { k: 'spec', t: '规格' }, { k: 'qty', t: '数量', n: 1 },
   { k: 'reason', t: '采购申请原因' }, { k: 'budget', t: '预算（元）', n: 1 }, { k: 'awardAmount', t: '定点金额（含税元）', n: 1 },
   { k: 'taxRate', t: '税率', p: 1 }, { k: 'nodeAmount', t: '节点金额', n: 1 }, { k: 'payTerms', t: '付款要求' },
   { k: 'supplier', t: '定点单位' }, { k: 'orderDate', t: '采购日期' }, { k: 'estArrive', t: '预计到货日期' },
   { k: 'actArrive', t: '到货日期' }, { k: 'stockStatus', t: '入库情况' }, { k: 'hasQuote', t: '最终报价单盖章版' },
-  { k: 'hasInquiry', t: '询价对比表/>2万元' }, { k: 'hasSpecial', t: '特批申请单' }, { k: 'contractNo', t: '采购合同编号' },
+  { k: 'hasInquiry', t: '询价对比表\n>2万元' }, { k: 'hasSpecial', t: '特批申请单' }, { k: 'contractNo', t: '采购合同编号' },
   { k: 'contractDate', t: '合同签订日期' }, { k: 'payMethod', t: '付款方式' }, { k: 'procType', t: '采购类型' },
   { k: 'procTypeNew', t: '采购类型（新分类）' }, { k: 'hasNda', t: '保密协议' }, { k: 'hasTechAgree', t: '技术协议' },
   { k: 'invoiceType', t: '发票类别' }, { k: 'invoiceNo', t: '发票号码' }, { k: 'invoiceDate', t: '开票日期' },
   { k: 'actAccept', t: '实际验收日期' }, { k: 'submitFinDate', t: '验收单提交财务日期' },
   { k: 'oaPayDate', t: 'OA付款流程申请日期' }, { k: 'payFlowNo', t: '付款流程单号' }, { k: 'actPay', t: '付款日期' },
   { k: 'estAccept', t: '预计验收时间' }, { k: 'estPay', t: '预计付款时间' }, { k: 'folderName', t: '文件夹名称' },
-  { k: 'fulfillStatus', t: '履行状态' }
+  { k: 'accepted', t: '是否验收' }, { k: 'fulfillStatus', t: '履行状态' },
+  { k: 'hasFramework', t: '是否为框架协议' }, { k: 'year', t: '归属年份' },
+  { k: 'entity', t: '采购合同签订主体\n（甲方）' }
 ];
 function sheetDaily(list) {
   const cols = DAILY_COLS;
-  return { name: '日常采购实时更新', cols, rows: list.map(o => { const r = rowCalc(o); return cols.map(c => r[c.k]); }) };
+  const rows = flattenOrders(list || DB.orders)
+    .sort((a, b) => String(b.reqDate).localeCompare(String(a.reqDate)) || String(a.reqNo).localeCompare(String(b.reqNo)) || a.itemIndex - b.itemIndex)
+    .map((r, i) => {
+      r._sn = i + 1;
+      r.accepted = r.actAccept ? '是' : '否';
+      return cols.map(c => c.k === 'budget' && r.itemIndex > 1 ? '' : r[c.k]);
+    });
+  return { name: '日常采购实时更新', cols, rows };
 }
 function exportDailyXLS(list) {
   exportXLS([sheetDaily(list || DB.orders)], '日常采购实时更新_' + today() + '.xls');
@@ -2089,8 +2180,9 @@ function monthOpts() {
 
 VIEWS.dashboard = function () {
   const all = activeOrders().filter(passSlicer);
+  const detailRows = flattenOrders(all).filter(r => !UI.slicer.cat || r.category === UI.slicer.cat);
   const totalAll = activeOrders();
-  const amt = all.reduce((s, o) => s + num(o.nodeAmount), 0);
+  const amt = detailRows.reduce((s, o) => s + num(o.nodeAmount), 0);
   const done = all.filter(isFinished).length;
   const und = all.length - done;
   const deliv = all.filter(isDelivered).length;
@@ -2101,7 +2193,7 @@ VIEWS.dashboard = function () {
   const usage = pct(usedSum, budgetSum);
 
   const kpis = [
-    { cls: '', lbl: '采购申请数量', v: all.length, u: '张', f: '全量 ' + totalAll.length + ' 张 · 已取消 ' + (DB.orders.length - totalAll.length) },
+    { cls: '', lbl: '采购申请数量', v: all.length, u: '张', f: '全量 ' + totalAll.length + ' 张 · 已终止 ' + (DB.orders.length - totalAll.length) },
     { cls: 'k-ok', lbl: '采购申请已完成', v: done, u: '张', f: '完成率 ' + (all.length ? (done / all.length * 100).toFixed(1) : 0) + '%' },
     { cls: 'k-warn', lbl: '采购申请待完成', v: und, u: '张', f: '含暂停 ' + all.filter(o => o.fulfillStatus === '暂停').length + ' 张' },
     { cls: 'k-purple', lbl: '采购金额（含税节点）', v: wan(amt), u: '万元', f: '交付完成 ' + deliv + ' 张' },
@@ -2111,13 +2203,13 @@ VIEWS.dashboard = function () {
 
   const catItems = CATS.map((c, i) => ({
     label: c, color: PALETTE[i],
-    value: all.filter(o => o.category === c).reduce((s, o) => s + num(o.nodeAmount), 0)
+    value: detailRows.filter(o => o.category === c).reduce((s, o) => s + num(o.nodeAmount), 0)
   })).filter(x => x.value > 0);
 
   const trend = monthTrend(8);
   const maxT = Math.max(...trend.map(t => t.amount), 1);
-  const sup = groupBy(all, o => o.supplier).slice(0, 8);
-  const dept = groupBy(all, o => o.dept).slice(0, 8);
+  const sup = groupBy(detailRows, o => o.supplier).slice(0, 8);
+  const dept = groupBy(detailRows, o => o.dept).slice(0, 8);
   const projRank = DB.projects.map(p => ({ p, b: budgetOf(p), u: usedOf(p.code) }))
     .filter(x => x.b > 0 && x.u > 0).map(x => Object.assign(x, { r: pct(x.u, x.b) }))
     .sort((a, b) => b.r - a.r).slice(0, 5);
@@ -2228,7 +2320,7 @@ VIEWS.dashboard = function () {
    ============================================================ */
 function phaseBadges(o) {
   const out = [], buf = num(DB.settings.dateBuffer) || 3;
-  if (o.fulfillStatus !== '已取消' && o.fulfillStatus !== '已完成') {
+  if (o.fulfillStatus !== '终止' && o.fulfillStatus !== '结束') {
     DATE_STEPS.forEach(st => {
       if (!o[st.eta] || o[st.act]) return;
       const d = dayDiff(today(), o[st.eta]);
@@ -2242,18 +2334,22 @@ function phaseBadges(o) {
 }
 function filteredOrders() {
   const f = UI.orderF;
-  return DB.orders.filter(o => {
+  return flattenOrders(DB.orders).filter(o => {
     if (f.fulfill && o.fulfillStatus !== f.fulfill) return false;
     if (f.cat && o.category !== f.cat) return false;
     if (f.branch && o.branch !== f.branch) return false;
     if (f.owner && o.owner !== f.owner) return false;
     if (f.dept && o.dept !== f.dept) return false;
     return matchSearch(o, UI.search);
-  }).sort((a, b) => String(b.reqDate).localeCompare(String(a.reqDate)) || String(b.reqNo).localeCompare(String(a.reqNo)));
+  }).sort((a, b) => String(b.reqDate).localeCompare(String(a.reqDate)) || String(a.reqNo).localeCompare(String(b.reqNo)) || a.itemIndex - b.itemIndex)
+    .map((r, i) => { r._sn = i + 1; r.accepted = r.actAccept ? '是' : '否'; return r; });
 }
 
 function dailyCellHTML(o, c) {
-  const r = rowCalc(o), v = r[c.k];
+  const r = rowCalc(o);
+  if (c.k === '_sn') r._sn = o._sn;
+  if (c.k === 'accepted') r.accepted = r.actAccept ? '是' : '否';
+  const v = c.k === 'budget' && r.itemIndex > 1 ? '' : r[c.k];
   if (c.k === 'fulfillStatus') return '<td>' + fulfillPill(v) + '</td>';
   if (['content', 'spec', 'reason'].includes(c.k)) return '<td><div class="cell-lines">' + esc(v || '—') + '</div></td>';
   if (c.k === 'projectName') return '<td><div class="project-cell">' + esc(v || '—') + '</div></td>';
@@ -2271,7 +2367,7 @@ VIEWS.orders = function () {
   const pg = pageSlice(list);
   const owners = [...new Set(DB.orders.map(o => o.owner).filter(Boolean))];
   const depts = [...new Set(DB.orders.map(o => o.dept).filter(Boolean))];
-  const amt = list.filter(o => o.fulfillStatus !== '已取消').reduce((s, o) => s + num(o.nodeAmount), 0);
+  const amt = list.filter(o => o.fulfillStatus !== '终止').reduce((s, o) => s + num(o.nodeAmount), 0);
   const sel = UI.selected.size;
 
   return `
@@ -2309,9 +2405,9 @@ VIEWS.orders = function () {
 
   <div class="card">
     <div class="card-head">
-      <h3>${list.length} 条<span class="sub" style="margin-left:8px">全部 ${DAILY_COLS.length} 列 · 含税节点合计 ${money(amt)}</span></h3>
+      <h3>${list.length} 项<span class="sub" style="margin-left:8px">全部 ${DAILY_COLS.length} 列 · 含税节点合计 ${money(amt)}</span></h3>
       <div class="sp">
-        ${sel ? `<span class="pill p-blue">已选 ${sel} 条</span>
+        ${sel ? `<span class="pill p-blue">已选 ${sel} 张</span>
           <button class="btn sm" data-act="batchFulfill">批量改状态</button>
           <button class="btn sm" data-act="batchOwner">批量改负责人</button>` : ''}
         <button class="btn sm" data-act="scrollOrders" data-k="-1" title="向左滚动">← 左移</button>
@@ -2328,11 +2424,11 @@ VIEWS.orders = function () {
           </tr></thead>
           <tbody>
           ${pg.rows.length ? pg.rows.map(o => `
-            <tr class="${o.fulfillStatus === '已取消' ? 'row-cancelled' : ''}">
+            <tr class="${o.fulfillStatus === '终止' ? 'row-cancelled' : ''}">
               <td class="sticky-check"><input type="checkbox" data-act="sel" data-id="${o.id}" ${UI.selected.has(o.id) ? 'checked' : ''}></td>
               ${DAILY_COLS.map(c => dailyCellHTML(o, c)).join('')}
               <td class="sticky-op"><div class="row-actions">
-                ${!o.actAccept && o.fulfillStatus !== '已取消' ? `<button class="btn sm primary" data-act="acceptOrder" data-id="${o.id}">验收</button>` : ''}
+                ${!o.actAccept && o.fulfillStatus !== '终止' ? `<button class="btn sm primary" data-act="acceptOrder" data-id="${o.id}">验收</button>` : ''}
                 <button class="btn sm ghost" data-act="editOrder" data-id="${o.id}">编辑</button>
                 <button class="btn sm ghost" data-act="cloneOrder" data-id="${o.id}">复制</button>
               </div></td>
@@ -2350,7 +2446,7 @@ VIEWS.orders = function () {
    ============================================================ */
 VIEWS.apply = function () {
   const rows = applyRows();
-  const total = rows.filter(r => r.fulfillStatus !== '已取消').reduce((s, r) => s + num(r.awardAmount), 0);
+  const total = rows.filter(r => r.fulfillStatus !== '终止').reduce((s, r) => s + num(r.awardAmount), 0);
   return `
   <div class="page-head">
     <div><h2>01采购申请</h2><p>全量映射主台账 · 22 个标准字段 · 序号自动递增</p></div>
@@ -2359,14 +2455,14 @@ VIEWS.apply = function () {
       <button class="btn primary" data-act="newOrder">+ 新建采购单</button>
     </div>
   </div>
-  <div class="sec-note">映射规则：<b>立项编号 → 项目编码</b>，<b>定点单位 → 供应商</b>，<b>定点金额 → 定点金额（含税元）</b>。共 ${rows.length} 条，定点金额合计 ${money(total)}。</div>
+  <div class="sec-note">共 ${rows.length} 项物料，定点金额合计 ${money(total)}。</div>
   <div class="card"><div class="card-body" style="padding-top:16px">
     <div class="tbl-wrap" style="max-height:calc(100vh - 250px)">
       <table class="tbl">
         <thead><tr>${APPLY_COLS.map(c => `<th class="${c.n ? 'num' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
         <tbody>
         ${rows.length ? rows.map(r => `<tr>${APPLY_COLS.map(c => {
-          const v = r[c.k];
+          const v = c.k === 'budget' && r.itemIndex > 1 ? '' : r[c.k];
           if (c.n) return `<td class="num">${money(v)}</td>`;
           if (['content', 'reason'].includes(c.k)) return `<td><div class="cell-lines">${esc(v)}</div></td>`;
           if (c.k === 'projectName') return `<td style="white-space:normal;max-width:220px">${esc(v)}</td>`;
@@ -2383,9 +2479,9 @@ VIEWS.apply = function () {
    ============================================================ */
 VIEWS.ledger = function () {
   const kind = UI.ledgerTab, def = LEDGER_DEF[kind], rows = ledgerRows(kind);
-  const total = rows.filter(r => r.fulfillStatus !== '已取消').reduce((s, r) => s + num(r.awardAmount), 0);
+  const total = rows.filter(r => r.fulfillStatus !== '终止').reduce((s, r) => s + num(r.awardAmount), 0);
   const tabs = [
-    { k: 'outs', n: '01合同-外包', c: '外包' },
+    { k: 'outs', n: '01合同-外包（含租人）', c: '外包' },
     { k: 'fixed', n: '03固定资产', c: '固定资产' },
     { k: 'consumable', n: '04低值易耗品', c: '低值易耗品' },
     { k: 'other', n: '05其他类', c: '其他' }
@@ -2399,7 +2495,7 @@ VIEWS.ledger = function () {
     </div>
   </div>
   <div class="sec-note">
-    金额换算：外包节点金额（不含税）= 节点金额 ÷（1 + 税率）；单物料固定资产、低值易耗品含税单价 = 节点金额 ÷ 数量，多物料不显示统一单价。
+    按物料逐项计算：外包节点金额（不含税）= 节点金额 ÷（1 + 税率）；固定资产、低值易耗品单价 = 本项节点金额 ÷ 本项数量。
   </div>
   <div class="tabs">
     ${tabs.map(t => `<div class="tab ${kind === t.k ? 'on' : ''}" data-act="ledgerTab" data-k="${t.k}">${t.n}（${ledgerRows(t.k).length}）</div>`).join('')}
@@ -2486,7 +2582,7 @@ VIEWS.warn = function () {
    12. 视图：归档核查
    ============================================================ */
 VIEWS.archive = function () {
-  let rows = DB.orders.filter(o => o.fulfillStatus !== '已取消').map(o => Object.assign(rowCalc(o), { _at: attachMiss(o) }));
+  let rows = DB.orders.filter(o => o.fulfillStatus !== '终止').map(o => Object.assign(rowCalc(o), { _at: attachMiss(o) }));
   const bad = rows.filter(r => !r._at.ok).length;
   if (UI.archiveOnly) rows = rows.filter(r => !r._at.ok);
   rows.sort((a, b) => a._at.miss.length - b._at.miss.length);
@@ -2538,7 +2634,7 @@ VIEWS.supplier = function () {
     <div class="sp"><button class="btn" data-act="exportSupplier">导出供应商表</button></div>
   </div>
   <div class="grid g3" style="margin-bottom:14px">
-    <div class="card kpi"><div class="lbl">合作供应商</div><div class="val">${all.length}<small>家</small></div><div class="foot">不含已取消单据</div></div>
+    <div class="card kpi"><div class="lbl">合作供应商</div><div class="val">${all.length}<small>家</small></div><div class="foot">不含已终止单据</div></div>
     <div class="card kpi k-ok"><div class="lbl">累计成交额</div><div class="val">${wan(total)}<small>万元</small></div><div class="foot">含税节点金额</div></div>
     <div class="card kpi k-purple"><div class="lbl">TOP3 集中度</div><div class="val">${total ? (top3 / total * 100).toFixed(1) : '0'}<small>%</small></div><div class="foot">头部三家金额占比</div></div>
   </div>
@@ -2572,7 +2668,7 @@ VIEWS.supplier = function () {
 VIEWS.todo = function () {
   const owners = [...new Set(DB.orders.map(o => o.owner).filter(Boolean))];
   const todos = DB.todos.slice().sort((a, b) => Number(a.done) - Number(b.done) || String(a.due).localeCompare(String(b.due)));
-  const pending = DB.orders.filter(o => o.fulfillStatus !== '已取消' && !isFinished(o));
+  const pending = DB.orders.filter(o => o.fulfillStatus !== '终止' && !isFinished(o));
   return `
   <div class="page-head">
     <div><h2>待办与跟进</h2><p>按负责人聚合未完结单据 · 快捷状态流转自动写入当日日期</p></div>
@@ -2663,7 +2759,7 @@ VIEWS.base = function () {
     <div class="card kpi k-warn"><div class="lbl">已占用</div><div class="val">${wan(used)}<small>万元</small></div>
       <div class="foot">占用率 ${pct(used, totalBudget).toFixed(1)}%</div></div>
     <div class="card kpi k-purple"><div class="lbl">单据总数</div><div class="val">${DB.orders.length}<small>张</small></div>
-      <div class="foot">已取消 ${DB.orders.filter(o => o.fulfillStatus === '已取消').length} 张</div></div>
+      <div class="foot">已终止 ${DB.orders.filter(o => o.fulfillStatus === '终止').length} 张</div></div>
   </div>
 
   <div class="card" style="margin-bottom:14px">
@@ -2810,45 +2906,83 @@ VIEWS.base = function () {
    16. 表单：采购单
    ============================================================ */
 function selHTML(name, opts, val, placeholder) {
+  const options = val && !opts.includes(val) ? [val].concat(opts) : opts;
   return `<select name="${name}">${placeholder ? `<option value="">${placeholder}</option>` : ''}
-    ${opts.map(o => `<option value="${esc(o)}" ${String(val) === String(o) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    ${options.map(o => `<option value="${esc(o)}" ${String(val) === String(o) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
 }
 function inp(name, val, type) {
   return `<input name="${name}" type="${type || 'text'}" value="${esc(val == null ? '' : val)}">`;
 }
 function taxSel(name, val) {
   const rates = [0.13, 0.09, 0.06, 0.03, 0.01, 0];
+  if (val !== '' && val != null && !rates.some(r => Math.abs(num(val) - r) < 0.0001)) rates.unshift(num(val));
   return `<select name="${name}">${rates.map(r => `<option value="${r}" ${Math.abs(num(val) - r) < 0.0001 ? 'selected' : ''}>${(r * 100).toFixed(0)}%</option>`).join('')}</select>`;
 }
-
+function itemSelect(field, opts, val) {
+  const options = val && !opts.includes(val) ? [val].concat(opts) : opts;
+  return `<select data-act="itemField" data-item-field="${field}">${options.map(v => `<option value="${esc(v)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+}
+function itemTaxSelect(val) {
+  const rates = [0.13, 0.09, 0.06, 0.03, 0.01, 0];
+  if (val !== '' && val != null && !rates.some(r => Math.abs(num(val) - r) < 0.0001)) rates.unshift(num(val));
+  return `<select data-act="itemField" data-item-field="taxRate">${rates.map(r => `<option value="${r}" ${Math.abs(num(val) - r) < 0.0001 ? 'selected' : ''}>${(r * 100).toFixed(0)}%</option>`).join('')}</select>`;
+}
 function itemRowHTML(item, index, count) {
-  return `<div class="item-row" data-item-row data-item-id="${esc(item.id || uid('i'))}">
-    <span class="item-index">${index + 1}</span>
-    <textarea data-act="itemField" data-item-field="content" rows="2" aria-label="采购内容">${esc(item.content || '')}</textarea>
-    <textarea data-act="itemField" data-item-field="spec" rows="2" aria-label="规格">${esc(item.spec || '')}</textarea>
-    <input data-act="itemField" data-item-field="qty" type="number" min="0" step="1" value="${num(item.qty)}" aria-label="数量">
-    <button type="button" class="item-del" data-act="removeItem" data-id="${esc(item.id)}" title="删除本项" ${count <= 1 ? 'disabled' : ''}>×</button>
+  const it = mkItem(item, {});
+  return `<div class="item-row" data-item-row data-item-id="${esc(it.id)}">
+    <div class="item-title"><span class="item-index">${index + 1}</span><b>物料 ${index + 1}</b>
+      <button type="button" class="item-del" data-act="removeItem" data-id="${esc(it.id)}" title="删除本项" ${count <= 1 ? 'disabled' : ''}>×</button></div>
+    <div class="item-grid">
+      <div class="item-fld span2"><label>采购内容 *</label><textarea data-act="itemField" data-item-field="content" rows="2">${esc(it.content)}</textarea></div>
+      <div class="item-fld span2"><label>规格</label><textarea data-act="itemField" data-item-field="spec" rows="2">${esc(it.spec)}</textarea></div>
+      <div class="item-fld"><label>类别 *</label>${itemSelect('category', CATS, it.category)}</div>
+      <div class="item-fld"><label>数量</label><input data-act="itemField" data-item-field="qty" type="number" min="0" step="1" value="${num(it.qty)}"></div>
+      <div class="item-fld"><label>定点金额（含税元）</label><input data-act="itemField" data-item-field="awardAmount" type="number" min="0" step="0.01" value="${num(it.awardAmount)}"></div>
+      <div class="item-fld"><label>税率</label>${itemTaxSelect(it.taxRate)}</div>
+      <div class="item-fld"><label>节点金额（含税元）*</label><input data-act="itemField" data-item-field="nodeAmount" type="number" min="0" step="0.01" value="${num(it.nodeAmount)}"></div>
+      <div class="item-fld"><label>付款方式</label>${itemSelect('payMethod', PAY_METHOD, it.payMethod)}</div>
+      <div class="item-fld"><label>采购类型</label>${itemSelect('procType', PROC_TYPE, it.procType)}</div>
+      <div class="item-fld"><label>采购类型（新分类）</label>${itemSelect('procTypeNew', PROC_NEW, it.procTypeNew)}</div>
+      <div class="item-fld span2"><label>付款要求 / 付款周期</label><input data-act="itemField" data-item-field="payTerms" type="text" value="${esc(it.payTerms)}"></div>
+    </div>
   </div>`;
 }
 function collectItems() {
-  return Array.from(document.querySelectorAll('.modal [data-item-row]')).map(row => ({
-    id: row.dataset.itemId || uid('i'),
-    content: (row.querySelector('[data-item-field="content"]').value || '').trim(),
-    spec: (row.querySelector('[data-item-field="spec"]').value || '').trim(),
-    qty: num(row.querySelector('[data-item-field="qty"]').value)
-  }));
+  const numeric = ['qty', 'awardAmount', 'taxRate', 'nodeAmount'];
+  return Array.from(document.querySelectorAll('.modal [data-item-row]')).map(row => {
+    const it = { id: row.dataset.itemId || uid('i') };
+    row.querySelectorAll('[data-item-field]').forEach(el => {
+      const key = el.dataset.itemField;
+      it[key] = numeric.includes(key) ? num(el.value) : String(el.value || '').trim();
+    });
+    return it;
+  });
 }
 function updateItemSummary() {
   const items = collectItems();
   const count = document.getElementById('itemCount'), qty = document.getElementById('itemQty');
+  const amount = document.getElementById('itemAmount'), award = document.getElementById('itemAward');
   if (count) count.textContent = items.length;
   if (qty) qty.textContent = items.reduce((sum, it) => sum + num(it.qty), 0);
+  if (amount) amount.textContent = money(items.reduce((sum, it) => sum + num(it.nodeAmount), 0));
+  if (award) award.textContent = money(items.reduce((sum, it) => sum + num(it.awardAmount), 0));
+  refreshBudgetHint();
 }
 function renderItemRows(items) {
   const list = document.getElementById('itemList');
   if (!list) return;
   list.innerHTML = items.map((it, i) => itemRowHTML(it, i, items.length)).join('');
   updateItemSummary();
+  updateFolderPreview();
+}
+function updateFolderPreview() {
+  const box = document.getElementById('folderPreview');
+  if (!box) return;
+  const data = collectForm();
+  data.items = collectItems();
+  const order = mkOrder(data);
+  box.value = order.items.map((it, i) => (order.items.length > 1 ? (i + 1) + '. ' : '') + folderNameFor(order, it)).join('\n');
+  box.rows = Math.max(2, Math.min(6, order.items.length + 1));
 }
 
 function orderFormHTML(o, isNew) {
@@ -2894,39 +3028,30 @@ function orderFormHTML(o, isNew) {
         <input name="budget" type="number" value="${num(o.budget || (proj ? budgetOf(proj) : 0))}" step="0.01"></div>
     </div>
 
-    <div class="form-sec form-sec-row"><span>三、采购内容</span><button type="button" class="btn sm" data-act="addItem">＋ 添加物料</button></div>
+    <div class="form-sec form-sec-row"><span>三、采购内容与物料明细</span><button type="button" class="btn sm" data-act="addItem">＋ 添加物料</button></div>
     <div class="frm-grid" style="margin-bottom:12px">
-      <div class="fld"><label>类别 *</label>${selHTML('category', CATS, o.category)}</div>
-      <div class="fld span2"><label>采购申请原因</label><textarea name="reason" rows="1">${esc(o.reason)}</textarea></div>
+      <div class="fld span3"><label>采购申请原因</label><textarea name="reason" rows="2">${esc(o.reason)}</textarea></div>
     </div>
     <div class="items-editor">
-      <div class="item-row item-head"><span>#</span><span>采购内容 *</span><span>规格</span><span>数量</span><span></span></div>
       <div id="itemList">${o.items.map((it, i) => itemRowHTML(it, i, o.items.length)).join('')}</div>
-      <div class="items-summary">共 <b id="itemCount">${o.items.length}</b> 项物料 · 合计数量 <b id="itemQty">${o.qty}</b></div>
+      <div class="items-summary">共 <b id="itemCount">${o.items.length}</b> 项 · 数量 <b id="itemQty">${o.qty}</b> · 定点金额 <b id="itemAward">${money(o.awardAmount)}</b> · 节点金额 <b id="itemAmount">${money(o.nodeAmount)}</b></div>
     </div>
 
-    <div class="form-sec">四、定金额度与供应商</div>
+    <div class="form-sec">四、供应商与预算</div>
     <div class="frm-grid">
-      <div class="fld"><label>定点金额（含税元）</label>${inp('awardAmount', o.awardAmount, 'number')}</div>
-      <div class="fld"><label>税率</label>${taxSel('taxRate', o.taxRate)}</div>
-      <div class="fld"><label>节点金额（含税，计入预算池）*</label>
-        <input name="nodeAmount" type="number" value="${num(o.nodeAmount)}" step="0.01" data-act="nodeAmount">
-        <div class="hint" id="budgetHint"></div></div>
       <div class="fld span2"><label>定点单位（供应商）*</label>
         <div class="combo ${o.supplier ? 'has' : ''}" id="supplierCombo">
           <input name="supplier" id="supplierInput" autocomplete="off" value="${esc(o.supplier || '')}">
         </div>
       </div>
-      <div class="fld"><label>付款要求</label>${inp('payTerms', o.payTerms, 'text')}</div>
+      <div class="fld"><label>本单节点金额合计</label><div class="order-total" id="orderTotal">${money(o.nodeAmount)}</div></div>
+      <div class="fld span3"><div class="hint" id="budgetHint"></div></div>
     </div>
 
     <div class="form-sec">五、合同与合规附件</div>
     <div class="frm-grid">
       <div class="fld"><label>采购合同编号</label>${inp('contractNo', o.contractNo)}</div>
       <div class="fld"><label>合同签订日期</label>${inp('contractDate', o.contractDate, 'date')}</div>
-      <div class="fld"><label>付款方式</label>${selHTML('payMethod', PAY_METHOD, o.payMethod)}</div>
-      <div class="fld"><label>采购类型</label>${selHTML('procType', PROC_TYPE, o.procType)}</div>
-      <div class="fld"><label>采购类型（新分类）</label>${selHTML('procTypeNew', PROC_NEW, o.procTypeNew)}</div>
       <div class="fld"><label>是否为框架协议（手动填）</label>
         <select name="hasFramework">
           <option value="" ${!o.hasFramework ? 'selected' : ''}>请选择</option>
@@ -2936,8 +3061,8 @@ function orderFormHTML(o, isNew) {
       <div class="fld"><label>最终报价单盖章版</label>${selHTML('hasQuote', YES_NO, o.hasQuote || '无')}</div>
       <div class="fld"><label>询价对比表（&gt;2万元）</label>${selHTML('hasInquiry', YES_NO, o.hasInquiry || '无')}</div>
       <div class="fld"><label>特批申请单</label>${selHTML('hasSpecial', YES_NO, o.hasSpecial || '无')}</div>
-      <div class="fld"><label>保密协议</label>${selHTML('hasNda', YES_NO, o.hasNda || '无')}</div>
-      <div class="fld"><label>技术协议</label>${selHTML('hasTechAgree', YES_NO, o.hasTechAgree || '无')}</div>
+      <div class="fld"><label>保密协议</label>${selHTML('hasNda', YES_NO_SIMPLE, o.hasNda || '否')}</div>
+      <div class="fld"><label>技术协议</label>${selHTML('hasTechAgree', YES_NO_SIMPLE, o.hasTechAgree || '否')}</div>
       <div class="fld"><label>验收节点</label>${inp('nodeName', o.nodeName || '')}</div>
     </div>
 
@@ -2966,7 +3091,7 @@ function orderFormHTML(o, isNew) {
     <div class="form-sec">八、状态与其他</div>
     <div class="frm-grid">
       <div class="fld"><label>履行状态</label>${selHTML('fulfillStatus', FULFILL, o.fulfillStatus)}</div>
-      <div class="fld span2"><label>文件夹名称</label>${inp('folderName', o.folderName, 'text')}</div>
+      <div class="fld span2"><label>文件夹名称（按物料自动生成）</label><textarea id="folderPreview" readonly rows="2" style="background:#F8FAFC;color:var(--muted)">${esc(o.folderName)}</textarea></div>
       <div class="fld span3"><label>备注（状态为暂停时必填原因）</label><textarea name="notes" rows="2">${esc(o.notes)}</textarea></div>
     </div>
   </div>
@@ -2994,6 +3119,7 @@ function openOrderForm(id, preset) {
   projPop();
   supplierPop();
   refreshBudgetHint();
+  updateFolderPreview();
   const pi = document.getElementById('projInput');
   if (pi) {
     pi.addEventListener('focus', () => renderProjList(''));
@@ -3072,6 +3198,7 @@ function pickProj(code) {
   if (combo) combo.classList.add('has');
   hideProjList();
   refreshBudgetHint();
+  updateFolderPreview();
 }
 
 function supplierPop() {
@@ -3119,16 +3246,20 @@ function pickSupplier(name) {
   const combo = document.getElementById('supplierCombo');
   if (combo) combo.classList.add('has');
   hideSupplierList();
+  updateFolderPreview();
 }
 
 function refreshBudgetHint() {
   const m = document.querySelector('.modal');
   if (!m) return;
   const codeEl = m.querySelector('[name="projectCode"]');
-  const amtEl = m.querySelector('[name="nodeAmount"]');
-  if (!codeEl || !amtEl) return;
+  if (!codeEl) return;
   const code = codeEl.value.trim();
-  const amt = num(amtEl.value);
+  const items = m.querySelector('#itemList') ? collectItems() : [];
+  const amtEl = m.querySelector('[name="nodeAmount"]');
+  const amt = items.length ? items.reduce((sum, it) => sum + num(it.nodeAmount), 0) : num(amtEl && amtEl.value);
+  const total = m.querySelector('#orderTotal');
+  if (total) total.textContent = money(amt);
   const hint = m.querySelector('#budgetHint');
   const fw = m.querySelector('#formWarn');
   const p = DB.projects.find(x => x.code === code);
@@ -3141,8 +3272,11 @@ function refreshBudgetHint() {
     if (bd && !num(bd.value)) bd.value = budgetOf(p);
   }
   if (!p) { if (hint) hint.textContent = '未匹配到项目预算，不计入预警'; if (fw) fw.textContent = ''; return; }
-  const b = budgetOf(p), used = usedOf(p.code), after = used + amt, r = pct(after, b);
-  if (hint) hint.textContent = p.name + ' · 预算 ' + money(b) + '，已占用 ' + money(used) + '，本单后 ' + money(after) + '（' + r.toFixed(1) + '%）';
+  const saveBtn = m.querySelector('[data-act="saveOrder"]');
+  const editing = saveBtn && saveBtn.dataset.new !== '1' ? DB.orders.find(o => o.id === saveBtn.dataset.id) : null;
+  const current = editing && editing.projectCode === p.code && editing.fulfillStatus !== '终止' ? num(editing.nodeAmount) : 0;
+  const b = budgetOf(p), used = Math.max(0, usedOf(p.code) - current), after = used + amt, r = pct(after, b);
+  if (hint) hint.textContent = p.name + ' · 预算 ' + money(b) + '，其他单据已占用 ' + money(used) + '，本单后 ' + money(after) + '（' + r.toFixed(1) + '%）';
   if (fw) {
     if (r >= 100) fw.innerHTML = '<span style="color:var(--danger)">⚠ 已超支 ' + money(after - b) + '，仍可保存</span>';
     else if (r >= num(DB.settings.warnRatio)) fw.innerHTML = '<span style="color:var(--warn)">⚠ 触及 ' + num(DB.settings.warnRatio) + '% 警戒线</span>';
@@ -3212,7 +3346,7 @@ function handleAct(act, el, e) {
     }
     case 'addItem': {
       const items = collectItems();
-      items.push({ id: uid('i'), content: '', spec: '', qty: 1 });
+      items.push(mkItem({ id: uid('i'), content: '', spec: '', qty: 1, category: '其他', taxRate: 0.13, payMethod: '网上划款', procType: '其他采购' }, {}));
       renderItemRows(items);
       const rows = document.querySelectorAll('.modal [data-item-row]');
       const last = rows[rows.length - 1];
@@ -3234,19 +3368,19 @@ function handleAct(act, el, e) {
       c.id = uid('p'); c.reqNo = nextReqNo(); c.reqDate = today(); c.arriveDeptDate = today();
       c.month = monthLabel(today()); c.actArrive = ''; c.actAccept = ''; c.actPay = ''; c.invoiceNo = '';
       c.invoiceDate = ''; c.submitFinDate = ''; c.oaPayDate = ''; c.payFlowNo = '';
-      c.fulfillStatus = '未开始'; c.estArrive = ''; c.estAccept = ''; c.estPay = '';
+      c.fulfillStatus = '尚未启动'; c.estArrive = ''; c.estAccept = ''; c.estPay = '';
       openOrderForm(null, c);
       break;
     }
     case 'saveOrder': {
       const data = collectForm();
-      data.items = collectItems().filter(it => it.content || it.spec);
+      data.items = collectItems().filter(it => it.content || it.spec || num(it.nodeAmount) || num(it.awardAmount));
       if (!data.reqNo) { toast('请填写采购申请单编号'); return; }
-      if (!data.items.length || !data.items.some(it => it.content)) { toast('请至少填写一项采购内容'); return; }
+      if (!data.items.length) { toast('请至少添加一项物料'); return; }
+      if (data.items.some(it => !it.content)) { toast('请填写每项物料的采购内容'); return; }
       if (!String(data.supplier || '').trim()) { toast('请填写定点单位'); return; }
       data.entity = data.entity || entityOf(data.branch);
       data.month = monthLabel(data.reqDate);
-      data.taxRate = num(data.taxRate);
       ensureSupplier(data.supplier, true);
       if (d.new === '1') {
         const o = mkOrder(data);
@@ -3269,7 +3403,7 @@ function handleAct(act, el, e) {
       if (!o) break;
       o[d.k] = today();
       if (d.k === 'actArrive' && o.stockStatus === '待到货') o.stockStatus = '已入库';
-      if (d.k === 'actPay' && o.fulfillStatus !== '已取消') o.fulfillStatus = '已完成';
+      if (d.k === 'actPay' && o.fulfillStatus !== '终止') o.fulfillStatus = '结束';
       save();
       toast(d.k === 'actArrive' ? '已标记今日到货' : d.k === 'actAccept' ? '已标记今日验收' : '已标记今日付款');
       setTimeout(() => { const r = document.getElementById('modalRoot'); if (r.classList.contains('on')) closeModal(); }, 0);
@@ -3326,7 +3460,7 @@ function handleAct(act, el, e) {
       openModal(`<div class="modal-head"><h3>${esc(name)}</h3><button class="x" data-act="closeModal">×</button></div>
         <div class="modal-body">
           <div class="grid g3" style="margin-bottom:14px">
-            <div class="card kpi"><div class="lbl">累计成交</div><div class="val">${wan(os.filter(o => o.fulfillStatus !== '已取消').reduce((s, o) => s + num(o.nodeAmount), 0))}<small>万元</small></div></div>
+            <div class="card kpi"><div class="lbl">累计成交</div><div class="val">${wan(os.filter(o => o.fulfillStatus !== '终止').reduce((s, o) => s + num(o.nodeAmount), 0))}<small>万元</small></div></div>
             <div class="card kpi"><div class="lbl">订单数</div><div class="val">${os.length}<small>张</small></div></div>
             <div class="card kpi"><div class="lbl">最近合作</div><div class="val" style="font-size:15px">${esc(os[0] ? os[0].reqDate : '—')}</div></div>
           </div>
@@ -3469,7 +3603,7 @@ function updateAcceptBrief() {
     <dt>到货日期</dt><dd>${esc(o.actArrive || '—')}</dd></dl>`;
 }
 function openAcceptModal(preselect) {
-  let candidates = DB.orders.filter(o => o.fulfillStatus !== '已取消' && !o.actAccept);
+  let candidates = DB.orders.filter(o => o.fulfillStatus !== '终止' && !o.actAccept);
   if (preselect && !candidates.some(o => o.id === preselect)) {
     const current = DB.orders.find(o => o.id === preselect);
     if (current) candidates.unshift(current);
@@ -3573,15 +3707,16 @@ const IMPORT_MAP = {
   '采购申请单编号': 'reqNo', '分支机构': 'branch', '售前编号': 'presaleNo', '立项编号': 'projectCode',
   '项目编码': 'projectCode', '项目名称': 'projectName', '采购申请部门': 'dept', '采购申请人': 'applicant',
   '类别': 'category', '采购内容': 'content', '规格': 'spec', '数量': 'qty', '采购申请原因': 'reason',
-  '预算（元）': 'budget', '定点金额（含税元）': 'awardAmount', '税率': 'taxRate', '节点金额': 'nodeAmount',
+  '预算（元）': 'budget', '定点金额（含税元）': 'awardAmount', '税率': 'taxRate', '节点金额': 'nodeAmount', '节点金额（含税元）': 'nodeAmount',
   '付款要求': 'payTerms', '定点单位': 'supplier', '供应商': 'supplier', '采购日期': 'orderDate',
   '预计到货日期': 'estArrive', '到货日期': 'actArrive', '入库情况': 'stockStatus', '最终报价单盖章版': 'hasQuote',
-  '询价对比表/>2万元': 'hasInquiry', '询价对比表 >2万元': 'hasInquiry', '特批申请单': 'hasSpecial',
+  '询价对比表/>2万元': 'hasInquiry', '询价对比表 >2万元': 'hasInquiry', '询价对比表\n>2万元': 'hasInquiry', '特批申请单': 'hasSpecial',
   '采购合同编号': 'contractNo', '合同签订日期': 'contractDate', '付款方式': 'payMethod', '采购类型': 'procType',
   '采购类型（新分类）': 'procTypeNew', '保密协议': 'hasNda', '技术协议': 'hasTechAgree', '发票类别': 'invoiceType',
   '发票号码': 'invoiceNo', '开票日期': 'invoiceDate', '实际验收日期': 'actAccept', '验收单提交财务日期': 'submitFinDate',
   'OA付款流程申请日期': 'oaPayDate', '付款流程单号': 'payFlowNo', '付款日期': 'actPay', '预计验收时间': 'estAccept',
-  '预计付款时间': 'estPay', '文件夹名称': 'folderName', '履行状态': 'fulfillStatus', '采购合同签订主体（甲方）': 'entity'
+  '预计付款时间': 'estPay', '文件夹名称': 'folderName', '履行状态': 'fulfillStatus', '采购合同签订主体（甲方）': 'entity',
+  '采购合同签订主体': 'entity', '是否为框架协议': 'hasFramework'
 };
 const DATE_KEYS = ['reqDate', 'arriveDeptDate', 'orderDate', 'estArrive', 'actArrive', 'contractDate', 'invoiceDate', 'actAccept', 'submitFinDate', 'oaPayDate', 'actPay', 'estAccept', 'estPay'];
 const NUM_KEYS = ['qty', 'budget', 'awardAmount', 'nodeAmount'];
@@ -3599,7 +3734,8 @@ function importExcel() {
           const ws = wb.Sheets[wb.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
           if (!rows.length) { toast('表里没有数据'); return; }
-          const added = [];
+          const groups = new Map();
+          const itemKeys = ['category', 'content', 'spec', 'qty', 'awardAmount', 'taxRate', 'nodeAmount', 'payTerms', 'payMethod', 'procType', 'procTypeNew'];
           rows.forEach(raw => {
             const o = {};
             Object.keys(raw).forEach(k => {
@@ -3617,15 +3753,29 @@ function importExcel() {
               o[key] = v;
             });
             if (!o.reqNo && !o.content) return;
-            o.id = uid('p');
-            o.reqNo = o.reqNo || nextReqNo();
-            o.fulfillStatus = o.fulfillStatus || '履行中';
-            added.push(mkOrder(o));
+            if (!o.reqNo) {
+              let candidate = nextReqNo(), n = 2;
+              while (groups.has(candidate)) candidate = nextReqNo() + '-' + n++;
+              o.reqNo = candidate;
+            }
+            o.fulfillStatus = normalizeFulfill(o.fulfillStatus || '进行中');
+            const item = {};
+            itemKeys.forEach(k => { if (Object.prototype.hasOwnProperty.call(o, k)) { item[k] = o[k]; delete o[k]; } });
+            if (!groups.has(o.reqNo)) groups.set(o.reqNo, { order: o, items: [] });
+            const g = groups.get(o.reqNo);
+            Object.keys(o).forEach(k => { if ((g.order[k] === '' || g.order[k] == null) && o[k] !== '') g.order[k] = o[k]; });
+            g.items.push(item);
+          });
+          const added = Array.from(groups.values()).map(g => {
+            g.order.id = uid('p');
+            g.order.items = g.items;
+            return mkOrder(g.order);
           });
           if (!added.length) { toast('没识别到可导入的行，请确认表头'); return; }
-          if (!confirm('识别到 ' + added.length + ' 行，导入后与现有数据合并，确认？')) return;
+          const itemCount = added.reduce((sum, o) => sum + o.items.length, 0);
+          if (!confirm('识别到 ' + added.length + ' 张采购单、' + itemCount + ' 项物料，导入后与现有数据合并，确认？')) return;
           DB.orders = DB.orders.concat(added);
-          save(); toast('已导入 ' + added.length + ' 条采购记录');
+          save(); toast('已导入 ' + added.length + ' 张采购单、' + itemCount + ' 项物料');
         } catch (e) { toast('解析失败：' + e.message); }
       };
       r.readAsArrayBuffer(f);
@@ -3634,8 +3784,8 @@ function importExcel() {
   });
 }
 function exportArchiveXLS() {
-  const rows = DB.orders.filter(o => o.fulfillStatus !== '已取消').map(o => {
-    const r = rowCalc(o), a = attachMiss(o);
+  const rows = flattenOrders(DB.orders.filter(o => o.fulfillStatus !== '终止')).map(r => {
+    const a = attachMiss(r);
     return [r.reqNo, r.content, r.supplier, r.nodeAmount, r.hasQuote, r.hasInquiry, r.contractNo || '', a.ok ? '齐全' : '缺 ' + a.miss.join('、')];
   });
   exportXLS([{
@@ -3661,9 +3811,11 @@ function bindGlobal() {
     handleAct(act, el, e);
   });
   document.addEventListener('change', e => {
+    if (e.target.closest('.modal') && e.target.name && document.getElementById('folderPreview')) updateFolderPreview();
     const el = e.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
+    if (act === 'itemField') { updateItemSummary(); updateFolderPreview(); return; }
     if (act === 'set') {
       if (!canEdit()) { toast('只读账号无修改权限'); render(); return; }
       const k = el.dataset.k;
