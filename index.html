@@ -3939,8 +3939,12 @@ function importExcel() {
   loadSheetJS(() => {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = '.xlsx,.xls,.csv'; inp.multiple = true;
+    inp.id = 'ledgerBatchInput'; inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.addEventListener('cancel', () => inp.remove());
     inp.onchange = async () => {
       const files = Array.from(inp.files || []);
+      inp.remove();
       if (!files.length) return;
       if (!confirm('将上传 ' + files.length + ' 个文件。同编号采购单会更新，同一文件内的多行明细会合并；文件未包含的字段保留。确认继续？')) return;
       const total = { added: 0, updated: 0, skipped: 0, itemCount: 0, files: 0 };
