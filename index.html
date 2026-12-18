@@ -918,6 +918,25 @@ function metaPayload() {
   };
 }
 
+async function fetchRemoteOrderMap(ids) {
+  const map = {};
+  if (!ids.length) return map;
+  const r = await api('/rest/v1/wb_orders?select=id,data,deleted&id=in.(' + ids.map(encodeURIComponent).join(',') + ')');
+  if (!r.ok) throw new Error('核对采购单云端版本失败 HTTP ' + r.status);
+  (await r.json()).forEach(row => { map[row.id] = row; });
+  return map;
+}
+function remoteOrderJSON(row) {
+  return row && row.data ? JSON.stringify(mkOrder(Object.assign({}, row.data, { id: row.id }))) : '';
+}
+async function duplicateReqNoRemote(order) {
+  if (!order.reqNo) return false;
+  const r = await api('/rest/v1/wb_orders?select=id&deleted=eq.false&data->>reqNo=eq.' + encodeURIComponent(order.reqNo) + '&limit=1');
+  if (!r.ok) throw new Error('核对采购申请单编号失败 HTTP ' + r.status);
+  const rows = await r.json();
+  return rows.some(row => row.id !== order.id);
+}
+
 async function writeLogs(rows) {
   if (!rows.length) return;
   try {
@@ -936,19 +955,44 @@ async function syncNow() {
   syncPill('', '同步中…');
   const who = { actor_email: emailOf(), actor_name: (AUTH.profile && AUTH.profile.name) || '' };
   try {
-    const changed = [], seen = {}, logs = [];
+    const candidates = [], seen = {};
     DB.orders.forEach(o => {
       seen[o.id] = 1;
-      const js = JSON.stringify(o);
-      if (PUSHED[o.id] !== js) {
-        changed.push(o);
-        logs.push(Object.assign({ action: PUSHED[o.id] ? 'update' : 'create', target_type: 'order', target_id: o.id, summary: (o.projectName || '') + ' / ' + (o.content || '') }, who));
-      }
+      if (PUSHED[o.id] !== JSON.stringify(o)) candidates.push(o);
     });
-    const gone = Object.keys(PUSHED).filter(id => !seen[id]);
+    const goneCandidates = Object.keys(PUSHED).filter(id => !seen[id]);
+    const existingIds = candidates.filter(o => PUSHED[o.id]).map(o => o.id);
+    const remote = await fetchRemoteOrderMap(existingIds.concat(goneCandidates));
+    const changed = [], gone = [], conflicts = [];
+
+    for (const o of candidates) {
+      if (PUSHED[o.id]) {
+        const rw = remote[o.id];
+        if (!rw || rw.deleted || remoteOrderJSON(rw) !== PUSHED[o.id]) {
+          conflicts.push((o.reqNo || o.id) + '：云端已有其他修改，本机修改未覆盖');
+          continue;
+        }
+        if (JSON.parse(PUSHED[o.id]).reqNo !== o.reqNo && await duplicateReqNoRemote(o)) {
+          conflicts.push((o.reqNo || o.id) + '：该采购申请单编号已被其他采购单使用');
+          continue;
+        }
+      } else if (await duplicateReqNoRemote(o)) {
+        conflicts.push((o.reqNo || o.id) + '：该采购申请单编号已在其他设备使用，本机单据未覆盖');
+        continue;
+      }
+      changed.push(o);
+    }
+    goneCandidates.forEach(id => {
+      const rw = remote[id];
+      if (!rw || rw.deleted) { delete PUSHED[id]; return; }
+      if (remoteOrderJSON(rw) !== PUSHED[id]) { conflicts.push(id + '：云端已有其他修改，未执行删除'); return; }
+      gone.push(id);
+    });
+
     if (changed.length) {
       const now = new Date().toISOString();
       const rows = changed.map(o => ({ id: o.id, data: o, updated_at: now, updated_by: emailOf(), deleted: false }));
+      const changeLogs = changed.map(o => Object.assign({ action: PUSHED[o.id] ? 'update' : 'create', target_type: 'order', target_id: o.id, summary: (o.projectName || '') + ' / ' + (o.content || '') }, who));
       const r = await api('/rest/v1/wb_orders?on_conflict=id', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -956,7 +1000,7 @@ async function syncNow() {
       });
       if (!r.ok) throw new Error('写入采购单失败 HTTP ' + r.status);
       changed.forEach(o => { PUSHED[o.id] = JSON.stringify(o); });
-      await writeLogs(logs);
+      await writeLogs(changeLogs);
     }
     if (gone.length) {
       const r = await api('/rest/v1/wb_orders?id=in.(' + gone.map(encodeURIComponent).join(',') + ')', {
@@ -980,10 +1024,14 @@ async function syncNow() {
         META_JSON = meta;
       }
     }
-    LAST_PULL = new Date(Date.now() + 1000).toISOString();
     DB.settings.cloud.lastSync = new Date().toISOString();
     lsWrite();
-    syncPill('ok', '已同步 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
+    if (conflicts.length) {
+      syncPill('err', conflicts.length + ' 张采购单需核对');
+      toast(conflicts.slice(0, 2).join('；') + (conflicts.length > 2 ? ' 等' : ''));
+    } else {
+      syncPill('ok', '已同步 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
+    }
   } catch (e) {
     syncPill('err', '同步失败 · 已存本地');
     console.warn('[sync]', e.message);
@@ -1089,7 +1137,10 @@ async function loadAll() {
   PUSHED = {};
   DB.orders.forEach(o => { PUSHED[o.id] = JSON.stringify(o); });
   META_JSON = meta ? JSON.stringify({ settings: meta.settings, branches: meta.branches, projects: meta.projects, todos: meta.todos }) : '';
-  LAST_PULL = new Date().toISOString();
+  LAST_PULL = rows.reduce((latest, row) => {
+    const t = Date.parse(row.updated_at || '');
+    return Number.isFinite(t) && t > Date.parse(latest) ? row.updated_at : latest;
+  }, new Date(0).toISOString());
   lsWrite();
 
   if (!rows.length && isAdmin()) { META_JSON = ''; await syncNow(); }
@@ -1107,35 +1158,48 @@ async function pollChanges() {
     let supplierTouched = false;
     const supplierRows = await fetchSuppliers();
     if (supplierRows) supplierTouched = applySupplierRows(supplierRows);
-    const r = await api('/rest/v1/wb_orders?select=id,data,updated_at,deleted&updated_at=gt.' + encodeURIComponent(LAST_PULL) + '&order=updated_at.asc');
+    const overlap = new Date(Math.max(0, Date.parse(LAST_PULL) - 2000)).toISOString();
+    const r = await api('/rest/v1/wb_orders?select=id,data,updated_at,deleted&updated_at=gt.' + encodeURIComponent(overlap) + '&order=updated_at.asc');
     if (!r.ok) {
       if (supplierTouched) { lsWrite(); render(); }
       return;
     }
     const rows = await r.json();
     if (!rows.length) {
-      LAST_PULL = new Date().toISOString();
       if (supplierTouched) { lsWrite(); render(); toast('已同步最新供应商信息'); }
       return;
     }
-    let touched = supplierTouched;
+    let touched = supplierTouched, conflicts = 0;
     rows.forEach(rw => {
+      const t = Date.parse(rw.updated_at || '');
+      if (Number.isFinite(t) && t > Date.parse(LAST_PULL)) LAST_PULL = rw.updated_at;
       const cur = DB.orders.find(o => o.id === rw.id);
+      const dirty = cur && PUSHED[rw.id] !== JSON.stringify(cur);
       if (rw.deleted) {
-        if (cur) { DB.orders = DB.orders.filter(o => o.id !== rw.id); delete PUSHED[rw.id]; touched = true; }
+        if (dirty) { conflicts++; return; }
+        if (cur) { DB.orders = DB.orders.filter(o => o.id !== rw.id); touched = true; }
+        delete PUSHED[rw.id];
         return;
       }
       if (!cur) {
+        if (rw.data && rw.data.reqNo && DB.orders.some(o => o.reqNo === rw.data.reqNo)) { conflicts++; return; }
         const next = mkOrder(Object.assign({}, rw.data, { id: rw.id }));
         DB.orders.push(next); PUSHED[rw.id] = JSON.stringify(next); touched = true;
-      } else if (PUSHED[rw.id] === JSON.stringify(cur)) {
+      } else if (!dirty) {
         const next = mkOrder(Object.assign({}, rw.data, { id: rw.id }));
         if (JSON.stringify(next) !== JSON.stringify(cur)) { Object.assign(cur, next); touched = true; }
         PUSHED[rw.id] = JSON.stringify(next);
+      } else if (remoteOrderJSON(rw) !== PUSHED[rw.id]) {
+        conflicts++;
       }
     });
-    LAST_PULL = new Date().toISOString();
-    if (touched) { lsWrite(); render(); toast('已同步同事的最新修改'); }
+    if (touched) { lsWrite(); render(); }
+    if (conflicts) {
+      syncPill('err', conflicts + ' 张采购单需核对');
+      toast(conflicts + ' 张采购单与其他设备存在修改冲突，本机数据未被覆盖');
+    } else if (touched) {
+      toast('已同步同事的最新修改');
+    }
   } catch (e) {}
 }
 function startPoll() { clearInterval(POLL); POLL = setInterval(pollChanges, 60000); }
@@ -2375,6 +2439,7 @@ VIEWS.orders = function () {
     <div><h2>日常采购实时更新</h2><p>采购明细与全流程状态统一维护</p></div>
     <div class="sp">
       <button class="btn" data-act="acceptOrder">✓ 一键验收</button>
+      <button class="btn" data-act="importExcel">批量上传台账</button>
       <button class="btn" data-act="exportFiltered">导出当前筛选</button>
       <button class="btn primary" data-act="newOrder">+ 新建采购单</button>
     </div>
@@ -2431,6 +2496,7 @@ VIEWS.orders = function () {
                 ${!o.actAccept && o.fulfillStatus !== '终止' ? `<button class="btn sm primary" data-act="acceptOrder" data-id="${o.id}">验收</button>` : ''}
                 <button class="btn sm ghost" data-act="editOrder" data-id="${o.id}">编辑</button>
                 <button class="btn sm ghost" data-act="cloneOrder" data-id="${o.id}">复制</button>
+                ${canEdit() ? `<button class="btn sm danger" data-act="deleteOrder" data-id="${o.id}">删除</button>` : ''}
               </div></td>
             </tr>`).join('') : `<tr><td colspan="${DAILY_COLS.length + 2}"><div class="empty"><span class="big">▤</span>没有符合条件的单据</div></td></tr>`}
           </tbody>
@@ -2744,8 +2810,7 @@ VIEWS.base = function () {
   const c = cloudCfg();
   const me = (window.WBAUTH && WBAUTH.profile) || {};
   const supStats = new Map(supplierAgg().map(s => [s.name, s]));
-  const supQ = (UI.baseSupSearch || '').trim().toLowerCase();
-  const suppliers = allSupplierNames().filter(name => !supQ || name.toLowerCase().includes(supQ));
+  const suppliers = allSupplierNames();
 
   return `
   <div class="page-head">
@@ -2782,9 +2847,9 @@ VIEWS.base = function () {
   </div>
 
   <div class="card" style="margin-bottom:14px">
-    <div class="card-head"><h3>供应商信息</h3><span class="sub">${allSupplierNames().length} 家 · 新建采购单出现的新供应商自动入库</span>
+    <div class="card-head"><h3>供应商信息</h3><span class="sub" id="supResultCount">${suppliers.length} 家 · 新供应商随采购单自动入库</span>
       <div class="sp">
-        <input data-act="baseSupSearch" value="${esc(UI.baseSupSearch || '')}" placeholder="搜索供应商"
+        <input id="baseSupSearch" value="" placeholder="搜索供应商" oninput="filterSupplierTable(this.value)"
           style="height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:13px;min-width:180px">
         <button class="btn sm primary" data-act="addSupplier">+ 新增供应商</button>
       </div></div>
@@ -2792,11 +2857,11 @@ VIEWS.base = function () {
       <div class="tbl-wrap" style="max-height:340px">
         <table class="tbl">
           <thead><tr><th>供应商名称</th><th class="num">采购单数</th><th class="num">累计采购额</th><th>最近合作</th></tr></thead>
-          <tbody>${suppliers.length ? suppliers.map(name => {
+          <tbody id="supTableBody">${suppliers.map(name => {
             const stat = supStats.get(name) || { count: 0, amount: 0, last: '' };
-            return `<tr><td><button class="supplier-name" data-act="supDetail" data-name="${esc(name)}">${esc(name)}</button></td>
+            return `<tr data-search="${esc(name.toLowerCase())}"><td><button class="supplier-name" data-act="supDetail" data-name="${esc(name)}">${esc(name)}</button></td>
               <td class="num">${stat.count || '—'}</td><td class="num">${stat.count ? money(stat.amount) : '—'}</td><td>${esc(stat.last || '—')}</td></tr>`;
-          }).join('') : '<tr><td colspan="4"><div class="empty">没有匹配的供应商</div></td></tr>'}</tbody>
+          }).join('')}<tr id="supEmptyRow" style="display:none"><td colspan="4"><div class="empty">没有匹配的供应商</div></td></tr></tbody>
         </table>
       </div>
     </div>
@@ -2862,7 +2927,7 @@ VIEWS.base = function () {
         <div class="opt-row" style="margin-top:0">
           <button class="btn sm" data-act="exportJSON">导出 JSON</button>
           <button class="btn sm" data-act="importJSON">导入 JSON</button>
-          <button class="btn sm" data-act="importExcel">导入 Excel</button>
+          <button class="btn sm" data-act="importExcel">批量上传台账</button>
           <button class="btn sm" data-act="exportDaily">导出主台账</button>
         </div>
         <div style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7">
@@ -3335,6 +3400,8 @@ function handleAct(act, el, e) {
       break;
     }
     case 'acceptOrder': openAcceptModal(d.id); break;
+    case 'deleteOrder': deleteOrder(d.id); break;
+    case 'confirmDeleteOrder': confirmDeleteOrder(d.id); break;
     case 'confirmAccept': {
       const sel = document.getElementById('acceptOrderSel');
       const date = document.getElementById('acceptDate');
@@ -3379,6 +3446,8 @@ function handleAct(act, el, e) {
       if (!data.items.length) { toast('请至少添加一项物料'); return; }
       if (data.items.some(it => !it.content)) { toast('请填写每项物料的采购内容'); return; }
       if (!String(data.supplier || '').trim()) { toast('请填写定点单位'); return; }
+      const duplicate = DB.orders.find(x => String(x.reqNo || '').trim() === String(data.reqNo).trim() && (d.new === '1' || x.id !== d.id));
+      if (duplicate) { toast('采购申请单编号已存在，请核对后再保存'); return; }
       data.entity = data.entity || entityOf(data.branch);
       data.month = monthLabel(data.reqDate);
       ensureSupplier(data.supplier, true);
@@ -3602,6 +3671,43 @@ function updateAcceptBrief() {
     <dt>供应商</dt><dd>${esc(o.supplier || '—')}</dd><dt>节点金额</dt><dd>${money(o.nodeAmount)}</dd>
     <dt>到货日期</dt><dd>${esc(o.actArrive || '—')}</dd></dl>`;
 }
+function filterSupplierTable(value) {
+  const q = String(value || '').trim().toLowerCase();
+  const rows = Array.from(document.querySelectorAll('#supTableBody tr[data-search]'));
+  let visible = 0;
+  rows.forEach(row => {
+    const show = !q || String(row.dataset.search || '').includes(q);
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  const empty = document.getElementById('supEmptyRow');
+  if (empty) empty.style.display = visible ? 'none' : '';
+  const count = document.getElementById('supResultCount');
+  if (count) count.textContent = q ? ('筛选 ' + visible + ' 家 / 共 ' + rows.length + ' 家') : (rows.length + ' 家 · 新供应商随采购单自动入库');
+}
+
+function deleteOrder(id) {
+  if (!canEdit()) { toast('只读账号无删除权限'); return; }
+  const o = DB.orders.find(x => x.id === id);
+  if (!o) { toast('采购单不存在或已被删除'); return; }
+  openModal(`<div class="modal-head"><h3>删除采购单</h3><button class="x" data-act="closeModal">×</button></div>
+    <div class="modal-body"><p>确认删除采购单 <b>${esc(o.reqNo || '未编号')}</b>？</p>
+      <p style="color:var(--muted)">${esc(o.content || '')}</p>
+      <div class="sec-note">共 ${orderItems(o).length} 项物料。删除后会同步到其他设备，并写入操作日志。</div></div>
+    <div class="modal-foot"><div class="sp"><button class="btn" data-act="closeModal">取消</button>
+      <button class="btn danger" data-act="confirmDeleteOrder" data-id="${o.id}">确认删除</button></div></div>`, 'sm');
+}
+function confirmDeleteOrder(id) {
+  if (!canEdit()) { toast('只读账号无删除权限'); return; }
+  const o = DB.orders.find(x => x.id === id);
+  if (!o) { closeModal(); toast('采购单已被删除'); return; }
+  DB.orders = DB.orders.filter(x => x.id !== id);
+  UI.selected.delete(id);
+  closeModal();
+  save();
+  toast('已删除采购单 ' + (o.reqNo || ''));
+}
+
 function openAcceptModal(preselect) {
   let candidates = DB.orders.filter(o => o.fulfillStatus !== '终止' && !o.actAccept);
   if (preselect && !candidates.some(o => o.id === preselect)) {
@@ -3705,6 +3811,8 @@ function loadSheetJS(cb) {
 const IMPORT_MAP = {
   '采购负责人': 'owner', '录入月份': 'month', '采购申请日期': 'reqDate', '流程到达采购部日期': 'arriveDeptDate',
   '采购申请单编号': 'reqNo', '分支机构': 'branch', '售前编号': 'presaleNo', '立项编号': 'projectCode',
+  '采购类别': 'category', '物料名称': 'content', '中标金额': 'awardAmount', '付款周期': 'payTerms', '采购方式': 'procType',
+  '采购申请单到采购部门日期': 'arriveDeptDate', '实际付款日期': 'actPay', '是否框架协议': 'hasFramework',
   '项目编码': 'projectCode', '项目名称': 'projectName', '采购申请部门': 'dept', '采购申请人': 'applicant',
   '类别': 'category', '采购内容': 'content', '规格': 'spec', '数量': 'qty', '采购申请原因': 'reason',
   '预算（元）': 'budget', '定点金额（含税元）': 'awardAmount', '税率': 'taxRate', '节点金额': 'nodeAmount', '节点金额（含税元）': 'nodeAmount',
@@ -3721,64 +3829,143 @@ const IMPORT_MAP = {
 const DATE_KEYS = ['reqDate', 'arriveDeptDate', 'orderDate', 'estArrive', 'actArrive', 'contractDate', 'invoiceDate', 'actAccept', 'submitFinDate', 'oaPayDate', 'actPay', 'estAccept', 'estPay'];
 const NUM_KEYS = ['qty', 'budget', 'awardAmount', 'nodeAmount'];
 
+const IMPORT_ITEM_KEYS = ['category', 'content', 'spec', 'qty', 'awardAmount', 'taxRate', 'nodeAmount', 'payTerms', 'payMethod', 'procType', 'procTypeNew'];
+
+function ledgerRecordsFromRows(rows, sourceName) {
+  const records = [], issues = [];
+  (rows || []).forEach((raw, index) => {
+    const mapped = {};
+    Object.keys(raw || {}).forEach(k => {
+      const key = IMPORT_MAP[String(k).trim()];
+      if (!key) return;
+      let v = raw[k];
+      if (v instanceof Date) v = dstr(v);
+      else v = String(v == null ? '' : v).trim();
+      if (DATE_KEYS.includes(key)) v = String(v).slice(0, 10);
+      else if (NUM_KEYS.includes(key)) v = num(v);
+      else if (key === 'taxRate') {
+        const n = num(v);
+        v = n > 1 ? n / 100 : n;
+      }
+      mapped[key] = v;
+    });
+    const line = index + 2;
+    if (!mapped.reqNo) {
+      if (Object.keys(mapped).some(k => mapped[k] !== '')) issues.push((sourceName || '工作表') + ' 第' + line + '行：缺少采购申请单编号，已跳过');
+      return;
+    }
+    if (mapped.fulfillStatus) mapped.fulfillStatus = normalizeFulfill(mapped.fulfillStatus);
+    const item = {};
+    IMPORT_ITEM_KEYS.forEach(k => {
+      if (Object.prototype.hasOwnProperty.call(mapped, k)) { item[k] = mapped[k]; delete mapped[k]; }
+    });
+    records.push({ reqNo: String(mapped.reqNo).trim(), order: mapped, item, source: sourceName || '工作表', line });
+  });
+  return { records, issues };
+}
+
+function upsertLedgerRecords(records) {
+  const groups = new Map();
+  (records || []).forEach(record => {
+    if (!groups.has(record.reqNo)) groups.set(record.reqNo, []);
+    groups.get(record.reqNo).push(record);
+  });
+  const result = { added: 0, updated: 0, skipped: 0, itemCount: 0, orders: [], issues: [] };
+  groups.forEach((list, reqNo) => {
+    const matches = DB.orders.filter(o => String(o.reqNo || '').trim() === reqNo);
+    if (matches.length > 1) {
+      result.skipped++;
+      result.issues.push(reqNo + '：当前系统存在 ' + matches.length + ' 张同编号采购单，未自动覆盖');
+      return;
+    }
+    const merged = {};
+    list.forEach(record => {
+      Object.keys(record.order).forEach(k => {
+        if (!Object.prototype.hasOwnProperty.call(merged, k) || record.order[k] !== '') merged[k] = record.order[k];
+      });
+    });
+    const hasItems = list.some(record => IMPORT_ITEM_KEYS.some(k => {
+      const value = record.item[k];
+      if (['qty', 'awardAmount', 'nodeAmount', 'taxRate'].includes(k)) return num(value) !== 0;
+      return String(value == null ? '' : value).trim() !== '';
+    }));
+    if (!matches.length && !hasItems) {
+      result.skipped++;
+      result.issues.push(reqNo + '：新采购单缺少物料明细，已跳过');
+      return;
+    }
+    const items = hasItems ? list.map(record => Object.assign({ id: uid('i') }, record.item)) : matches[0].items;
+    const base = matches.length ? Object.assign({}, matches[0], merged, { id: matches[0].id, items }) : Object.assign({}, merged, { id: uid('p'), reqNo, items });
+    const normalized = mkOrder(base);
+    if (matches.length) {
+      const at = DB.orders.findIndex(o => o.id === matches[0].id);
+      DB.orders[at] = normalized;
+      result.updated++;
+    } else {
+      DB.orders.push(normalized);
+      result.added++;
+    }
+    result.itemCount += normalized.items.length;
+    result.orders.push(normalized);
+  });
+  return result;
+}
+
+function readWorkbookFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = event => resolve(event.target.result);
+    reader.onerror = () => reject(new Error('文件读取失败'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function showImportReport(total, issues) {
+  const rows = issues.slice(0, 30).map(x => `<li style="margin:5px 0">${esc(x)}</li>`).join('');
+  openModal(`<div class="modal-head"><h3>批量上传结果</h3><button class="x" data-act="closeModal">×</button></div>
+    <div class="modal-body">
+      <div class="grid g3">
+        <div class="card kpi"><div class="lbl">新增采购单</div><div class="val">${total.added}<small>张</small></div></div>
+        <div class="card kpi k-ok"><div class="lbl">更新采购单</div><div class="val">${total.updated}<small>张</small></div></div>
+        <div class="card kpi ${total.skipped || issues.length ? 'k-warn' : ''}"><div class="lbl">跳过 / 异常</div><div class="val">${total.skipped + issues.length}<small>条</small></div></div>
+      </div>
+      <p style="margin-top:14px">共处理 ${total.files} 个文件，写入 ${total.itemCount} 项物料明细。</p>
+      ${issues.length ? `<div class="sec-note">异常明细（最多显示30条）</div><ul style="padding-left:20px;color:var(--muted);font-size:12px">${rows}</ul>` : '<div class="sec-note">未发现异常，数据已进入同步队列。</div>'}
+    </div><div class="modal-foot"><button class="btn primary" data-act="closeModal">完成</button></div>`, 'md');
+}
+
 function importExcel() {
+  if (!canEdit()) { toast('只读账号无导入权限'); return; }
   loadSheetJS(() => {
     const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = '.xlsx,.xls';
-    inp.onchange = () => {
-      const f = inp.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = ev => {
+    inp.type = 'file'; inp.accept = '.xlsx,.xls,.csv'; inp.multiple = true;
+    inp.onchange = async () => {
+      const files = Array.from(inp.files || []);
+      if (!files.length) return;
+      if (!confirm('将上传 ' + files.length + ' 个文件。同编号采购单会更新，同一文件内的多行明细会合并；文件未包含的字段保留。确认继续？')) return;
+      const total = { added: 0, updated: 0, skipped: 0, itemCount: 0, files: 0 };
+      const issues = [];
+      for (const file of files) {
         try {
-          const wb = XLSX.read(ev.target.result, { type: 'array', cellDates: true });
+          const buffer = await readWorkbookFile(file);
+          const wb = XLSX.read(buffer, { type: 'array', cellDates: true, dateNF: 'yyyy-mm-dd' });
           const ws = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-          if (!rows.length) { toast('表里没有数据'); return; }
-          const groups = new Map();
-          const itemKeys = ['category', 'content', 'spec', 'qty', 'awardAmount', 'taxRate', 'nodeAmount', 'payTerms', 'payMethod', 'procType', 'procTypeNew'];
-          rows.forEach(raw => {
-            const o = {};
-            Object.keys(raw).forEach(k => {
-              const key = IMPORT_MAP[String(k).trim()];
-              if (!key) return;
-              let v = raw[k];
-              if (v instanceof Date) v = dstr(v);
-              else v = String(v == null ? '' : v).trim();
-              if (DATE_KEYS.includes(key)) v = String(v).slice(0, 10);
-              else if (NUM_KEYS.includes(key)) v = num(v);
-              else if (key === 'taxRate') {
-                const n = num(v);
-                v = n > 1 ? n / 100 : n;
-              }
-              o[key] = v;
-            });
-            if (!o.reqNo && !o.content) return;
-            if (!o.reqNo) {
-              let candidate = nextReqNo(), n = 2;
-              while (groups.has(candidate)) candidate = nextReqNo() + '-' + n++;
-              o.reqNo = candidate;
-            }
-            o.fulfillStatus = normalizeFulfill(o.fulfillStatus || '进行中');
-            const item = {};
-            itemKeys.forEach(k => { if (Object.prototype.hasOwnProperty.call(o, k)) { item[k] = o[k]; delete o[k]; } });
-            if (!groups.has(o.reqNo)) groups.set(o.reqNo, { order: o, items: [] });
-            const g = groups.get(o.reqNo);
-            Object.keys(o).forEach(k => { if ((g.order[k] === '' || g.order[k] == null) && o[k] !== '') g.order[k] = o[k]; });
-            g.items.push(item);
-          });
-          const added = Array.from(groups.values()).map(g => {
-            g.order.id = uid('p');
-            g.order.items = g.items;
-            return mkOrder(g.order);
-          });
-          if (!added.length) { toast('没识别到可导入的行，请确认表头'); return; }
-          const itemCount = added.reduce((sum, o) => sum + o.items.length, 0);
-          if (!confirm('识别到 ' + added.length + ' 张采购单、' + itemCount + ' 项物料，导入后与现有数据合并，确认？')) return;
-          DB.orders = DB.orders.concat(added);
-          save(); toast('已导入 ' + added.length + ' 张采购单、' + itemCount + ' 项物料');
-        } catch (e) { toast('解析失败：' + e.message); }
-      };
-      r.readAsArrayBuffer(f);
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: true });
+          if (!rows.length) { issues.push(file.name + '：工作表没有数据'); continue; }
+          const parsed = ledgerRecordsFromRows(rows, file.name);
+          issues.push.apply(issues, parsed.issues);
+          if (!parsed.records.length) { issues.push(file.name + '：未识别到有效采购单，请核对表头'); continue; }
+          const result = upsertLedgerRecords(parsed.records);
+          total.added += result.added; total.updated += result.updated; total.skipped += result.skipped;
+          total.itemCount += result.itemCount; total.files++;
+          issues.push.apply(issues, result.issues);
+          result.orders.forEach(o => ensureSupplier(o.supplier, true));
+        } catch (e) {
+          issues.push(file.name + '：解析失败，' + e.message);
+        }
+      }
+      if (total.added || total.updated) save();
+      showImportReport(total, issues);
     };
     inp.click();
   });
@@ -3863,11 +4050,6 @@ function bindGlobal() {
       bindGlobal._p = setTimeout(render, 260); return;
     }
     if (act === 'itemField') { updateItemSummary(); return; }
-    if (act === 'baseSupSearch') {
-      UI.baseSupSearch = el.value;
-      clearTimeout(bindGlobal._bs);
-      bindGlobal._bs = setTimeout(render, 260); return;
-    }
     if (act === 'nodeAmount' || act === 'projInput') { refreshBudgetHint(); return; }
     if (act === 'calc') { updateCalc(); return; }
   });
