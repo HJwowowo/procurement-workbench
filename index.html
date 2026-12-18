@@ -928,16 +928,16 @@ async function fetchRemoteOrderMap(ids) {
 }
 function stableOrderJSON(value) {
   const source = typeof value === 'string' ? JSON.parse(value) : value;
-  const normalize = item => {
-    if (Array.isArray(item)) return item.map(normalize);
+  const normalize = (item, parentKey) => {
+    if (Array.isArray(item)) return item.map(child => normalize(child, parentKey));
     if (item && typeof item === 'object') {
       const out = {};
-      Object.keys(item).sort().forEach(key => { out[key] = normalize(item[key]); });
+      Object.keys(item).sort().filter(key => !(parentKey === 'items' && key === 'id')).forEach(key => { out[key] = normalize(item[key], key); });
       return out;
     }
     return item;
   };
-  return JSON.stringify(normalize(source));
+  return JSON.stringify(normalize(source, ''));
 }
 function remoteOrderJSON(row) {
   return row && row.data ? stableOrderJSON(mkOrder(Object.assign({}, row.data, { id: row.id }))) : '';
