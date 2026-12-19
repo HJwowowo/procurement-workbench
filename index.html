@@ -493,6 +493,7 @@ body.ro [data-act="sel"],body.ro [data-act="selAll"]{display:none!important}
   .cell-lines{min-width:160px}
 }
 </style>
+<style id="paginationLayout">.pagination-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 4px;font-size:12px;color:var(--muted);text-align:right}.pagination-controls select{width:auto}.pagination-controls .btn{flex-shrink:0}</style>
 </head>
 <body class="auth-lock">
 <div class="app">
@@ -514,13 +515,7 @@ body.ro [data-act="sel"],body.ro [data-act="selAll"]{display:none!important}
   <main class="main">
     <header class="topbar">
       <button class="icon-btn only-mobile btn" id="menuBtn" style="width:38px;padding:0">☰</button>
-      <div class="search">
-        <span class="ic">⌕</span>
-        <input id="globalSearch" placeholder="搜索单号 / 项目 / 供应商 / 采购内容">
-      </div>
       <div class="top-actions">
-        <button class="bell" id="bellBtn" title="预警中心">🔔<i id="bellCount" class="zero">0</i></button>
-        <button class="btn primary" id="newOrderBtn">+ 新建采购单</button>
       </div>
     </header>
     <section class="view" id="view"></section>
@@ -666,9 +661,10 @@ function safeFolderPart(v) {
 }
 function folderNameFor(order, item) {
   const o = order || {}, it = item || {};
-  const project = [o.dept, o.projectCode, o.projectName].map(safeFolderPart).filter(Boolean).join('+');
+  const project = [o.projectCode, o.projectName].map(safeFolderPart).filter(Boolean).join('+');
   const amount = num(it.nodeAmount);
-  const parts = [o.reqDate, o.reqNo, o.contractNo, project, o.supplier, it.content,
+  const folderDate = String(o.reqDate || '').slice(0, 10).replace(/\D/g, '');
+  const parts = [folderDate, o.reqNo, o.contractNo, project, o.supplier, it.content,
     amount ? String(round2(amount)) + '元' : '', '发票验收单'];
   return parts.map(safeFolderPart).filter(Boolean).join('-');
 }
@@ -1413,7 +1409,7 @@ async function authBoot() {
    ============================================================ */
 function viewUsers() {
   if (!isAdmin()) return '<div class="card"><div class="card-body">仅管理员可访问</div></div>';
-  return '<div class="page-head"><div><h2>成员管理</h2><p>审批新成员、分配角色 · 角色即时生效</p></div>'
+  return '<div class="page-head"><div><h2>成员管理</h2></div>'
     + '<div class="sp"><button class="btn" data-act="reloadUsers">刷新</button></div></div>'
     + '<div class="card"><div class="card-body" id="userTable"><span style="color:var(--muted)">加载中…</span></div></div>';
 }
@@ -1425,12 +1421,13 @@ async function loadUsersTable() {
   if (!r.ok) { box.innerHTML = '<span style="color:#DC2626">读取失败 HTTP ' + r.status + '</span>'; return; }
   const rows = await r.json();
   if (!rows.length) { box.innerHTML = '<span style="color:var(--muted)">还没有成员</span>'; return; }
+  const pg = listPage("users",rows);
   const cnt = { admin: 0, buyer: 0, viewer: 0, pending: 0 };
   rows.forEach(u => { cnt[u.role] = (cnt[u.role] || 0) + 1; });
   let h = '<div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">共 ' + rows.length + ' 人 · 管理员 ' + (cnt.admin || 0)
     + ' · 采购员 ' + (cnt.buyer || 0) + ' · 只读 ' + (cnt.viewer || 0) + ' · 待审批 ' + (cnt.pending || 0) + '</div>';
   h += '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>姓名</th><th>邮箱</th><th>注册时间</th><th>角色</th><th>操作</th></tr></thead><tbody>';
-  rows.forEach(u => {
+  pg.rows.forEach(u => {
     const badge = u.role === 'pending' ? ' <span class="pill p-amber">待审批</span>' : '';
     h += '<tr><td><b>' + esc(u.name || '-') + '</b>' + badge + '</td><td>' + esc(u.email || '') + '</td>'
       + '<td>' + esc(String(u.created_at || '').slice(0, 16).replace('T', ' ')) + '</td>'
@@ -1440,7 +1437,7 @@ async function loadUsersTable() {
       + '<td>' + (u.role === 'pending' ? '<button class="btn sm primary" data-act="approveUser" data-id="' + u.id + '">通过并设为采购员</button>' : '<span style="color:var(--muted2)">—</span>') + '</td></tr>';
   });
   h += '</tbody></table></div>';
-  box.innerHTML = h;
+  box.innerHTML = h + listPager('users',pg);
 }
 
 async function setUserRole(id, roleVal) {
@@ -1458,7 +1455,7 @@ async function setUserRole(id, roleVal) {
 
 function viewLogs() {
   if (!isAdmin()) return '<div class="card"><div class="card-body">仅管理员可访问</div></div>';
-  return '<div class="page-head"><div><h2>操作日志</h2><p>谁在什么时候改了哪张单 · 最近 200 条</p></div>'
+  return '<div class="page-head"><div><h2>操作日志</h2></div>'
     + '<div class="sp"><button class="btn" data-act="reloadLogs">刷新</button></div></div>'
     + '<div class="card"><div class="card-body" id="logTable"><span style="color:var(--muted)">加载中…</span></div></div>';
 }
@@ -1470,9 +1467,10 @@ async function loadLogsTable() {
   if (!r.ok) { box.innerHTML = '<span style="color:#DC2626">读取失败 HTTP ' + r.status + '</span>'; return; }
   const rows = await r.json();
   if (!rows.length) { box.innerHTML = '<span style="color:var(--muted)">还没有操作记录</span>'; return; }
+  const pg = listPage("logs",rows);
   const AMAP = { create: '新增', update: '修改', delete: '删除', role: '授权' };
   let h = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>摘要</th></tr></thead><tbody>';
-  rows.forEach(l => {
+  pg.rows.forEach(l => {
     h += '<tr><td>' + esc(String(l.at || '').slice(0, 16).replace('T', ' ')) + '</td>'
       + '<td>' + esc(l.actor_name || l.actor_email || '') + '</td>'
       + '<td>' + (AMAP[l.action] || esc(l.action || '')) + '</td>'
@@ -1480,7 +1478,7 @@ async function loadLogsTable() {
       + '<td>' + esc(l.summary || '') + '</td></tr>';
   });
   h += '</tbody></table></div>';
-  box.innerHTML = h;
+  box.innerHTML = h + listPager('logs',pg);
 }
 
 function bindAuthUI() {
@@ -2050,17 +2048,45 @@ function tabbarHTML() {
     + '<span class="i">' + t.icon + '</span><span>' + t.name + '</span></button>').join('');
 }
 const VIEWS = {};
-function render() {
+function render(preserveOrdersScroll = false) {
+  const keepScroll = preserveOrdersScroll === true;
+  const pageX = keepScroll ? window.scrollX : 0;
+  const pageY = keepScroll ? window.scrollY : 0;
+  const scrollPositions = keepScroll ? Array.from(document.querySelectorAll('.tbl-wrap')).map(el=>({left:el.scrollLeft,top:el.scrollTop})) : [];
+  const oldWrap = keepScroll ? document.getElementById('ordersTableWrap') : null;
+  const tableX = oldWrap ? oldWrap.scrollLeft : 0;
+  const tableY = oldWrap ? oldWrap.scrollTop : 0;
+  const active = keepScroll ? document.activeElement : null;
+  const focusAct = active && active.dataset ? active.dataset.act : '';
+  const focusId = active && active.dataset ? active.dataset.id : '';
   if ((UI.route === 'users' || UI.route === 'logs') && !(window.WBAUTH && (WBAUTH.profile || {}).role === 'admin')) UI.route = 'dashboard';
   document.getElementById('nav').innerHTML = navHTML();
   document.getElementById('tabbar').innerHTML = tabbarHTML();
-  const n = allWarnings().length, bell = document.getElementById('bellCount');
-  bell.textContent = n; bell.className = n ? '' : 'zero';
   const fn = VIEWS[UI.route] || VIEWS.dashboard;
   document.getElementById('view').innerHTML = fn();
   updateSyncPill();
   if (UI.route === 'todo' && typeof updateCalc === 'function') updateCalc();
-  window.scrollTo({ top: 0 });
+  if (keepScroll) {
+    document.querySelectorAll('.tbl-wrap').forEach((el,i)=>{
+      if (scrollPositions[i]) { el.scrollLeft=scrollPositions[i].left; el.scrollTop=scrollPositions[i].top; }
+    });
+    const wrap = document.getElementById('ordersTableWrap');
+    if (wrap) {
+      wrap.scrollLeft = tableX;
+      wrap.scrollTop = tableY;
+      const checks = wrap.querySelectorAll('input[data-act="sel"], input[data-act="selAll"]');
+      checks.forEach(el => {
+        if (el.dataset.act === 'selAll') {
+          const rows = wrap.querySelectorAll('input[data-act="sel"]');
+          el.indeterminate = Array.from(rows).some(r => r.checked) && !Array.from(rows).every(r => r.checked);
+        }
+        if (el.dataset.act === focusAct && el.dataset.id === focusId) el.focus({ preventScroll: true });
+      });
+    }
+    window.scrollTo({ left: pageX, top: pageY, behavior: 'instant' });
+  } else {
+    window.scrollTo({ top: 0 });
+  }
 }
 function updateSyncPill() {
   const r = window.WBAUTH && WBAUTH.profile ? WBAUTH.profile.role : '';
@@ -2217,21 +2243,117 @@ function exportSupplierXLS() {
 /* ---------- 通用渲染片段 ---------- */
 function pill(text, cls) { return '<span class="pill ' + (cls || 'p-grey') + '">' + esc(text) + '</span>'; }
 function fulfillPill(s) { return pill(s || '—', FULFILL_CLASS[s] || 'p-grey'); }
+
+const listPaging = Object.create(null);
+
+function matchLedgerSearch(row, query) {
+  const q=String(query || '').trim().toLowerCase();
+  if (!q) return true;
+  const fields=['reqNo','projectCode','projectName','presaleNo','content','spec','supplier','contractNo','dept','applicant','owner','category'];
+  return fields.some(k=>String(row[k] || '').toLowerCase().includes(q));
+}
+function updateSearchResults(key) {
+  const routes={supplier:'supplier',projects:'base',apply:'apply',ledger:'ledger'};
+  const ids={supplier:'supplierResults',projects:'projectResults',apply:'applyResults',ledger:'ledgerResults'};
+  const target=document.getElementById(ids[key]);
+  if (!target || !VIEWS[routes[key]]) return;
+  const template=document.createElement('template');
+  template.innerHTML=VIEWS[routes[key]]();
+  const next=template.content.querySelector('#'+ids[key]);
+  if (next) target.innerHTML=next.innerHTML;
+  const summaryId=key==='apply'?'applySummary':key==='ledger'?'ledgerSummary':'';
+  if (summaryId) {
+    const current=document.getElementById(summaryId), updated=template.content.querySelector('#'+summaryId);
+    if (current && updated) current.innerHTML=updated.innerHTML;
+  }
+}
+function handleListSearch(el) {
+  const act=el.dataset.act;
+  const key=({supSearch:'supplier',projSearch:'projects',applySearch:'apply',ledgerSearch:'ledger'})[act];
+  if (!key) return false;
+  if (key==='supplier') UI.supSearch=el.value;
+  if (key==='projects') UI.projSearch=el.value;
+  if (key==='apply') UI.applySearch=el.value;
+  if (key==='ledger') UI.ledgerSearch=el.value;
+  const pagingKey=key==='ledger'?'ledger-'+UI.ledgerTab:key;
+  if (listPaging[pagingKey]) listPaging[pagingKey].page=1;
+  updateSearchResults(key);
+  return true;
+}
+
+function listPage(key, rows) {
+  const state = listPaging[key] || (listPaging[key] = {page:1,size:50});
+  const pages = Math.max(1, Math.ceil(rows.length / state.size));
+  state.page = Math.min(pages, Math.max(1,state.page));
+  const start = (state.page-1)*state.size;
+  return {rows:rows.slice(start,start+state.size),total:rows.length,pages,page:state.page,start,size:state.size};
+}
+function listPager(key, pg) {
+  return `<div class="pagination-controls" data-pager-key="${key}">
+    <span>共 ${pg.total} 条 · 第 ${pg.page}/${pg.pages} 页</span>
+    <select data-act="listSize" data-key="${key}" aria-label="每页显示数量" style="width:auto">
+      ${[10,20,50,100].map(n=>`<option value="${n}" ${pg.size===n?'selected':''}>${n} 条/页</option>`).join('')}
+    </select>
+    <button class="btn sm" data-act="listMove" data-key="${key}" data-d="-1" ${pg.page<=1?'disabled':''}>上一页</button>
+    <button class="btn sm" data-act="listMove" data-key="${key}" data-d="1" ${pg.page>=pg.pages?'disabled':''}>下一页</button>
+  </div>`;
+}
+
+function filterSupplierTablePage() {
+  const q=(UI.baseSupSearch || '').trim().toLowerCase();
+  const state=listPaging.baseSuppliers;
+  if (!state) return;
+  const all=allSupplierNames(), pg=listPage('baseSuppliers',all.filter(n=>n.toLowerCase().includes(q)));
+  const body=document.getElementById('supTableBody'), pager=document.getElementById('baseSupPager');
+  if (!body || !pager) return;
+  const stats=new Map(supplierAgg().map(x=>[x.name,x]));
+  body.innerHTML=pg.rows.map(name=>{
+    const st=stats.get(name)||{count:0,amount:0,last:''};
+    return `<tr><td><button class="supplier-name" data-act="supDetail" data-name="${esc(name)}">${esc(name)}</button></td>
+    <td class="num">${st.count || '—'}</td><td class="num">${st.count?money(st.amount):'—'}</td><td>${esc(st.last || '—')}</td></tr>`;
+  }).join('') || '<tr><td colspan="4">没有匹配的供应商</td></tr>';
+  pager.innerHTML=listPager('baseSuppliers',pg);
+}
+async function keepPagerPosition(key, action) {
+  const route=UI.route;
+  const find=()=>Array.from(document.querySelectorAll('[data-pager-key]')).find(el=>el.dataset.pagerKey===key);
+  const old=find(), top=old ? old.getBoundingClientRect().top : null;
+  const result=action();
+  if (result && typeof result.then==='function') await result;
+  if (UI.route!==route || top===null) return;
+  const current=find();
+  if (current) {
+    const delta=current.getBoundingClientRect().top-top;
+    if (Math.abs(delta)>1) window.scrollBy({top:delta,left:0,behavior:'instant'});
+  }
+}
+
+function refreshPagedList(key) {
+  if (key === 'projects') { updateSearchResults('projects'); return; }
+  if (key === 'baseSuppliers') { filterSupplierTablePage(); return; }
+  if (key === 'users') return loadUsersTable();
+  if (key === 'logs') return loadLogsTable();
+  render(true);
+}
 function pageSlice(list) {
   const total = list.length;
-  const pages = Math.max(1, Math.ceil(total / UI.pageSize));
+  const size = UI.route === 'orders' ? (UI.orderPageSize || 50) : UI.pageSize;
+  const pages = Math.max(1, Math.ceil(total / size));
   if (UI.page > pages) UI.page = pages;
-  const start = (UI.page - 1) * UI.pageSize;
-  return { rows: list.slice(start, start + UI.pageSize), total, pages, start };
+  const start = (UI.page - 1) * size;
+  return { rows: list.slice(start, start + size), total, pages, start };
 }
 function pagerHTML(total, pages) {
-  if (pages <= 1) return '<div style="font-size:12px;color:var(--muted2);padding:10px 4px">共 ' + total + ' 条</div>';
-  let html = '<div style="display:flex;align-items:center;gap:8px;padding:12px 4px;font-size:12px;color:var(--muted)">'
-    + '<span>共 ' + total + ' 条 · 第 ' + UI.page + '/' + pages + ' 页</span><span style="margin-left:auto"></span>';
-  html += '<button class="btn sm" data-act="page" data-k="-1" ' + (UI.page <= 1 ? 'disabled' : '') + '>上一页</button>';
-  html += '<button class="btn sm" data-act="page" data-k="1" ' + (UI.page >= pages ? 'disabled' : '') + '>下一页</button></div>';
-  return html;
+  const size = UI.route === 'orders' ? '<select data-act="orderPageSize" aria-label="每页显示数量">' +
+    [10,20,50,100].map(n=>'<option value="'+n+'" '+((UI.orderPageSize||50)===n?'selected':'')+'>'+n+' 条/页</option>').join('')+'</select>' : '';
+  let html='<div class="pagination-controls" data-pager-key="orders"><span>共 '+total+' 条 · 第 '+UI.page+'/'+pages+' 页</span>'+size;
+  if (pages>1) {
+    html+='<button class="btn sm" data-act="page" data-k="-1" '+(UI.page<=1?'disabled':'')+'>上一页</button>';
+    html+='<button class="btn sm" data-act="page" data-k="1" '+(UI.page>=pages?'disabled':'')+'>下一页</button>';
+  }
+  return html+'</div>';
 }
+
 /* ============================================================
    7. 视图：数据看板
    ============================================================ */
@@ -2294,11 +2416,7 @@ VIEWS.dashboard = function () {
 
   return `
   <div class="page-head">
-    <div><h2>采购数据看板</h2><p>数据截至 ${esc(today())} · 项目预算池 ${DB.projects.length} 个 · 采购执行实时汇总</p></div>
-    <div class="sp">
-      <button class="btn" data-act="exportDaily">导出主台账</button>
-      <button class="btn primary" data-act="newOrder">+ 新建采购单</button>
-    </div>
+    <div><h2>采购数据看板</h2></div>
   </div>
 
   <div class="card" style="padding:13px 16px;margin-bottom:14px">
@@ -2449,11 +2567,12 @@ VIEWS.orders = function () {
 
   return `
   <div class="page-head">
-    <div><h2>日常采购实时更新</h2><p>采购明细与全流程状态统一维护</p></div>
+    <div><h2>日常采购实时更新</h2></div>
     <div class="sp">
       <button class="btn" data-act="acceptOrder">✓ 一键验收</button>
       <button class="btn" data-act="importExcel">批量上传台账</button>
       <button class="btn" data-act="exportFiltered">导出当前筛选</button>
+      <button class="btn" data-act="exportDaily">导出主台账</button>
       <button class="btn primary" data-act="newOrder">+ 新建采购单</button>
     </div>
   </div>
@@ -2524,23 +2643,24 @@ VIEWS.orders = function () {
    9. 视图：01采购申请
    ============================================================ */
 VIEWS.apply = function () {
-  const rows = applyRows();
+  const rows = applyRows().filter(r=>matchLedgerSearch(r,UI.applySearch));
+  const pg = listPage("apply",rows);
   const total = rows.filter(r => r.fulfillStatus !== '终止').reduce((s, r) => s + num(r.awardAmount), 0);
   return `
   <div class="page-head">
-    <div><h2>01采购申请</h2><p>全量映射主台账 · 22 个标准字段 · 序号自动递增</p></div>
+    <div><h2>01采购申请</h2></div>
     <div class="sp">
       <button class="btn" data-act="exportApply">导出 Excel</button>
-      <button class="btn primary" data-act="newOrder">+ 新建采购单</button>
     </div>
   </div>
-  <div class="sec-note">共 ${rows.length} 项物料，定点金额合计 ${money(total)}。</div>
-  <div class="card"><div class="card-body" style="padding-top:16px">
+  <div class="fld" style="margin-bottom:12px"><label>搜索采购申请</label><input type="search" data-act="applySearch" value="${esc(UI.applySearch || '')}" placeholder="单号 / 项目 / 供应商 / 采购内容"></div>
+  <div id="applySummary" class="sec-note">共 ${rows.length} 项物料，定点金额合计 ${money(total)}。</div>
+  <div class="card"><div id="applyResults" class="card-body" style="padding-top:16px">
     <div class="tbl-wrap" style="max-height:calc(100vh - 250px)">
       <table class="tbl">
         <thead><tr>${APPLY_COLS.map(c => `<th class="${c.n ? 'num' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
         <tbody>
-        ${rows.length ? rows.map(r => `<tr>${APPLY_COLS.map(c => {
+        ${pg.rows.length ? pg.rows.map(r => `<tr>${APPLY_COLS.map(c => {
           const v = c.k === 'budget' && r.itemIndex > 1 ? '' : r[c.k];
           if (c.n) return `<td class="num">${money(v)}</td>`;
           if (['content', 'reason'].includes(c.k)) return `<td><div class="cell-lines">${esc(v)}</div></td>`;
@@ -2550,6 +2670,7 @@ VIEWS.apply = function () {
         </tbody>
       </table>
     </div>
+    ${listPager("apply",pg)}
   </div></div>`;
 };
 
@@ -2557,7 +2678,8 @@ VIEWS.apply = function () {
    10. 视图：02分类台账
    ============================================================ */
 VIEWS.ledger = function () {
-  const kind = UI.ledgerTab, def = LEDGER_DEF[kind], rows = ledgerRows(kind);
+  const kind = UI.ledgerTab, def = LEDGER_DEF[kind], rows = ledgerRows(kind).filter(r=>matchLedgerSearch(r,UI.ledgerSearch));
+  const pg = listPage("ledger-"+kind,rows);
   const total = rows.filter(r => r.fulfillStatus !== '终止').reduce((s, r) => s + num(r.awardAmount), 0);
   const tabs = [
     { k: 'outs', n: '01合同-外包（含租人）', c: '外包' },
@@ -2567,7 +2689,7 @@ VIEWS.ledger = function () {
   ];
   return `
   <div class="page-head">
-    <div><h2>02分类台账</h2><p>按「类别」自动分流 4 个 Sheet · 金额口径自动换算</p></div>
+    <div><h2>02分类台账</h2></div>
     <div class="sp">
       <button class="btn" data-act="exportLedger">导出本表</button>
       <button class="btn" data-act="exportAllLedger">导出全部 4 表</button>
@@ -2576,17 +2698,18 @@ VIEWS.ledger = function () {
   <div class="sec-note">
     按物料逐项计算：外包节点金额（不含税）= 节点金额 ÷（1 + 税率）；固定资产、低值易耗品单价 = 本项节点金额 ÷ 本项数量。
   </div>
+  <div class="fld" style="margin-bottom:12px"><label>搜索分类台账</label><input type="search" data-act="ledgerSearch" value="${esc(UI.ledgerSearch || '')}" placeholder="单号 / 合同 / 项目 / 供应商 / 物料"></div>
   <div class="tabs">
     ${tabs.map(t => `<div class="tab ${kind === t.k ? 'on' : ''}" data-act="ledgerTab" data-k="${t.k}">${t.n}（${ledgerRows(t.k).length}）</div>`).join('')}
   </div>
   <div class="card">
-    <div class="card-head"><h3>${esc(def.name)}</h3><span class="sub">${rows.length} 条 · 含税总额 ${money(total)}</span></div>
-    <div class="card-body">
+    <div id="ledgerSummary" class="card-head"><h3>${esc(def.name)}</h3><span class="sub">${rows.length} 条 · 含税总额 ${money(total)}</span></div>
+    <div id="ledgerResults" class="card-body">
       <div class="tbl-wrap" style="max-height:calc(100vh - 320px)">
         <table class="tbl">
           <thead><tr>${def.cols.map(c => `<th class="${c.n ? 'num' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
           <tbody>
-          ${rows.length ? rows.map(r => `<tr>${def.cols.map(c => {
+          ${pg.rows.length ? pg.rows.map(r => `<tr>${def.cols.map(c => {
             const v = r[c.k];
             if (c.p) return `<td class="num">${(num(v) * 100).toFixed(1)}%</td>`;
             if (c.n) return `<td class="num">${v === null || v === undefined ? '—' : c.k === 'qty' ? num(v) : money(v)}</td>`;
@@ -2598,6 +2721,7 @@ VIEWS.ledger = function () {
           </tbody>
         </table>
       </div>
+      ${listPager("ledger-"+kind,pg)}
     </div>
   </div>`;
 };
@@ -2615,6 +2739,7 @@ VIEWS.warn = function () {
             : f === 'comp' ? w.kind === 'compliance'
               : f === 'pause' ? w.kind === 'pause' : true;
   const list = all.filter(pass);
+  const pg = listPage("warn-"+f,list);
   const c0 = all.filter(w => w.kind === 'budget' && w.pri === 0).length;
   const c1 = all.filter(w => w.kind === 'date' && w.pri === 1).length;
   const c2 = all.filter(w => w.kind === 'budget' && w.pri === 2).length;
@@ -2626,7 +2751,7 @@ VIEWS.warn = function () {
 
   return `
   <div class="page-head">
-    <div><h2>预警中心</h2><p>阶梯预警 · 严重度降序置顶 · 允许保存不拦截</p></div>
+    <div><h2>预警中心</h2></div>
     <div class="sp"><button class="btn" data-act="exportWarn">导出预警清单</button></div>
   </div>
   <div class="grid g3" style="margin-bottom:14px">
@@ -2639,7 +2764,7 @@ VIEWS.warn = function () {
   </div>
   <div class="tabs">${tabs.map(t => `<div class="tab ${f === t.k ? 'on' : ''}" data-act="warnTab" data-k="${t.k}">${t.n}（${t.c}）</div>`).join('')}</div>
   <div>
-  ${list.length ? list.map(w => `
+  ${pg.rows.length ? pg.rows.map(w => `
     <div class="warn-item ${w.lv}">
       <div class="ico" style="background:${w.tone === 'red' ? 'var(--danger-l)' : w.tone === 'amber' ? 'var(--warn-l)' : 'var(--purple-l)'};color:${w.tone === 'red' ? 'var(--danger)' : w.tone === 'amber' ? 'var(--warn)' : 'var(--purple)'}">${w.icon}</div>
       <div class="txt">
@@ -2654,7 +2779,8 @@ VIEWS.warn = function () {
         ${(w.kind === 'compliance' || w.kind === 'pause') ? `<button class="btn sm" data-act="editOrder" data-id="${w.orderId}">去处理</button>` : ''}
       </div>
     </div>`).join('') : '<div class="card"><div class="empty"><span class="big">✓</span>当前无此类预警</div></div>'}
-  </div>`;
+  </div>
+  ${listPager("warn-"+f,pg)}`;
 };
 
 /* ============================================================
@@ -2665,10 +2791,11 @@ VIEWS.archive = function () {
   const bad = rows.filter(r => !r._at.ok).length;
   if (UI.archiveOnly) rows = rows.filter(r => !r._at.ok);
   rows.sort((a, b) => a._at.miss.length - b._at.miss.length);
+  const pg = listPage("archive-"+UI.archiveOnly,rows);
   const cell = v => v === '有' ? pill('有', 'p-green') : '<span class="pill p-red">缺</span>';
   return `
   <div class="page-head">
-    <div><h2>归档资料完整性核查</h2><p>报价单 / 询价对比表 / 合同协议 · 关键附件缺失提示</p></div>
+    <div><h2>归档资料完整性核查</h2></div>
     <div class="sp">
       <label class="check"><input type="checkbox" data-act="archiveOnly" ${UI.archiveOnly ? 'checked' : ''}>只看缺失</label>
       <button class="btn" data-act="exportArchive">导出核查表</button>
@@ -2681,7 +2808,7 @@ VIEWS.archive = function () {
         <thead><tr><th>采购申请单编号</th><th>采购内容</th><th>供应商</th><th class="num">节点金额</th>
           <th>报价单</th><th>询价对比表</th><th>合同编号</th><th>结论</th><th style="width:76px">操作</th></tr></thead>
         <tbody>
-        ${rows.length ? rows.map(o => `<tr>
+        ${pg.rows.length ? pg.rows.map(o => `<tr>
           <td>${esc(o.reqNo)}</td>
           <td style="white-space:normal;max-width:230px">${esc(o.content)}</td>
           <td style="white-space:normal;max-width:160px">${esc(o.supplier || '—')}</td>
@@ -2695,6 +2822,7 @@ VIEWS.archive = function () {
         </tbody>
       </table>
     </div>
+    ${listPager("archive-"+UI.archiveOnly,pg)}
   </div></div>`;
 };
 
@@ -2705,11 +2833,12 @@ VIEWS.supplier = function () {
   const q = (UI.supSearch || '').toLowerCase();
   const all = supplierAgg();
   const list = all.filter(s => !q || s.name.toLowerCase().includes(q));
+  const pg = listPage("supplier",list);
   const total = all.reduce((s, x) => s + x.amount, 0);
   const top3 = all.slice(0, 3).reduce((s, x) => s + x.amount, 0);
   return `
   <div class="page-head">
-    <div><h2>供应商档案</h2><p>按历史采购记录自动聚合 · 累计成交额 / 订单数 / 最近合作</p></div>
+    <div><h2>供应商档案</h2></div>
     <div class="sp"><button class="btn" data-act="exportSupplier">导出供应商表</button></div>
   </div>
   <div class="grid g3" style="margin-bottom:14px">
@@ -2719,15 +2848,15 @@ VIEWS.supplier = function () {
   </div>
   <div class="card">
     <div class="card-head"><h3>供应商明细</h3>
-      <div class="sp"><input data-act="supSearch" value="${esc(UI.supSearch || '')}" placeholder="搜索供应商"
+      <div class="sp"><input type="search" data-act="supSearch" value="${esc(UI.supSearch || '')}" placeholder="搜索供应商"
         style="height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:13px"></div></div>
-    <div class="card-body">
+    <div id="supplierResults" class="card-body">
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th>#</th><th>供应商名称</th><th class="num">累计成交额</th><th class="num">订单数</th><th>最近合作</th><th style="width:72px">操作</th></tr></thead>
           <tbody>
-          ${list.length ? list.map((s, i) => `<tr>
-            <td style="color:var(--muted2)">${i + 1}</td>
+          ${pg.rows.length ? pg.rows.map((s, i) => `<tr>
+            <td style="color:var(--muted2)">${pg.start+i+1}</td>
             <td style="font-weight:500;white-space:normal;max-width:280px">${esc(s.name)}</td>
             <td class="num">${money(s.amount)}</td>
             <td class="num">${s.count}</td>
@@ -2737,6 +2866,7 @@ VIEWS.supplier = function () {
           </tbody>
         </table>
       </div>
+      ${listPager("supplier",pg)}
     </div>
   </div>`;
 };
@@ -2747,17 +2877,19 @@ VIEWS.supplier = function () {
 VIEWS.todo = function () {
   const owners = [...new Set(DB.orders.map(o => o.owner).filter(Boolean))];
   const todos = DB.todos.slice().sort((a, b) => Number(a.done) - Number(b.done) || String(a.due).localeCompare(String(b.due)));
+  const todoPage = listPage("todo",todos);
   const pending = DB.orders.filter(o => o.fulfillStatus !== '终止' && !isFinished(o));
+  const followPage = listPage("follow",pending);
   return `
   <div class="page-head">
-    <div><h2>待办与跟进</h2><p>按负责人聚合未完结单据 · 快捷状态流转自动写入当日日期</p></div>
+    <div><h2>待办与跟进</h2></div>
     <div class="sp"><button class="btn primary" data-act="newTodo">+ 新增待办</button></div>
   </div>
   <div class="grid g23" style="margin-bottom:14px">
     <div class="card">
       <div class="card-head"><h3>待办清单</h3><span class="sub">${todos.filter(t => !t.done).length} 项未完成</span></div>
       <div class="card-body">
-        ${todos.length ? todos.map(t => `<div class="rank-row" style="gap:10px">
+        ${todoPage.rows.length ? todoPage.rows.map(t => `<div class="rank-row" style="gap:10px">
           <label class="check" style="flex:1;min-width:0">
             <input type="checkbox" data-act="todoToggle" data-id="${t.id}" ${t.done ? 'checked' : ''}>
             <span style="${t.done ? 'text-decoration:line-through;color:var(--muted2)' : ''}">${esc(t.text)}</span></label>
@@ -2766,6 +2898,7 @@ VIEWS.todo = function () {
           <button class="btn sm ghost" data-act="delTodo" data-id="${t.id}">×</button>
         </div>`).join('') : '<div class="empty" style="padding:26px"><span class="big">✓</span>暂无待办</div>'}
       </div>
+      ${listPager("todo",todoPage)}
     </div>
     <div class="card">
       <div class="card-head"><h3>金额 / 税率 / 数量计算器</h3></div>
@@ -2786,7 +2919,7 @@ VIEWS.todo = function () {
     <div class="card-head"><h3>按负责人聚合的待跟进单据</h3><span class="sub">${pending.length} 张未完结</span></div>
     <div class="card-body">
       ${owners.map(ow => {
-    const os = pending.filter(o => o.owner === ow);
+    const os = followPage.rows.filter(o => o.owner === ow);
     if (!os.length) return '';
     return `<div style="margin-bottom:16px">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
@@ -2809,6 +2942,7 @@ VIEWS.todo = function () {
       </div>`;
   }).join('') || '<div class="empty">暂无待跟进单据</div>'}
     </div>
+    ${listPager("follow",followPage)}
   </div>`;
 };
 /* ============================================================
@@ -2817,17 +2951,19 @@ VIEWS.todo = function () {
 VIEWS.base = function () {
   const q = (UI.projSearch || '').toLowerCase();
   const projs = DB.projects.filter(p => !q || (p.code + p.name + p.presale).toLowerCase().includes(q));
-  const pg = pageSlice(projs);
+  const pg = listPage("projects",projs);
   const totalBudget = DB.projects.reduce((s, p) => s + budgetOf(p), 0);
   const used = DB.projects.reduce((s, p) => s + usedOf(p.code), 0);
   const c = cloudCfg();
   const me = (window.WBAUTH && WBAUTH.profile) || {};
   const supStats = new Map(supplierAgg().map(s => [s.name, s]));
   const suppliers = allSupplierNames();
+  const branchPage = listPage("branches",DB.branches);
+  const supplierPage = listPage("baseSuppliers",suppliers.filter(n=>n.toLowerCase().includes((UI.baseSupSearch || "").toLowerCase())));
 
   return `
   <div class="page-head">
-    <div><h2>基础信息中心</h2><p>统一维护分支机构、签约主体、项目预算与供应商</p></div>
+    <div><h2>基础信息中心</h2></div>
     <div class="sp"><button class="btn" data-act="exportJSON">导出数据备份</button></div>
   </div>
 
@@ -2848,7 +2984,7 @@ VIEWS.base = function () {
         <table class="tbl">
           <thead><tr><th>分支简称</th><th>合同签订主体（甲方）</th></tr></thead>
           <tbody>
-          ${DB.branches.map(b => `<tr>
+          ${branchPage.rows.map(b => `<tr>
             <td style="font-weight:600">${esc(b.short)}</td>
             <td><input value="${esc(b.entity || '')}" data-act="setEntity" data-id="${b.id}" placeholder="待填写签约主体"
               style="width:100%;max-width:460px;height:30px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font-size:13px"></td>
@@ -2856,13 +2992,14 @@ VIEWS.base = function () {
           </tbody>
         </table>
       </div>
+      ${listPager("branches",branchPage)}
     </div>
   </div>
 
   <div class="card" style="margin-bottom:14px">
     <div class="card-head"><h3>供应商信息</h3><span class="sub" id="supResultCount">${suppliers.length} 家 · 新供应商随采购单自动入库</span>
       <div class="sp">
-        <input id="baseSupSearch" value="" placeholder="搜索供应商" oninput="filterSupplierTable(this.value)"
+        <input id="baseSupSearch" value="${esc(UI.baseSupSearch || '')}" placeholder="搜索供应商" oninput="if (!event.isComposing) filterSupplierTable(this.value)" oncompositionend="filterSupplierTable(this.value)"
           style="height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:13px;min-width:180px">
         <button class="btn sm primary" data-act="addSupplier">+ 新增供应商</button>
       </div></div>
@@ -2870,13 +3007,14 @@ VIEWS.base = function () {
       <div class="tbl-wrap" style="max-height:340px">
         <table class="tbl">
           <thead><tr><th>供应商名称</th><th class="num">采购单数</th><th class="num">累计采购额</th><th>最近合作</th></tr></thead>
-          <tbody id="supTableBody">${suppliers.map(name => {
+          <tbody id="supTableBody">${supplierPage.rows.map(name => {
             const stat = supStats.get(name) || { count: 0, amount: 0, last: '' };
             return `<tr data-search="${esc(name.toLowerCase())}"><td><button class="supplier-name" data-act="supDetail" data-name="${esc(name)}">${esc(name)}</button></td>
               <td class="num">${stat.count || '—'}</td><td class="num">${stat.count ? money(stat.amount) : '—'}</td><td>${esc(stat.last || '—')}</td></tr>`;
           }).join('')}<tr id="supEmptyRow" style="display:none"><td colspan="4"><div class="empty">没有匹配的供应商</div></td></tr></tbody>
         </table>
       </div>
+      <div id="baseSupPager">${listPager("baseSuppliers",supplierPage)}</div>
     </div>
   </div>
 
@@ -2884,12 +3022,12 @@ VIEWS.base = function () {
     <div class="card-head"><h3>项目信息与总预算池</h3>
       <span class="sub">${DB.projects.length} 条 · 项目总预算为空时按申请预算兜底</span>
       <div class="sp">
-        <input data-act="projSearch" value="${esc(UI.projSearch || '')}" placeholder="搜索项目编号 / 名称"
+        <input type="search" data-act="projSearch" value="${esc(UI.projSearch || '')}" placeholder="搜索项目编号 / 名称"
           style="height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:13px;min-width:180px">
         <button class="btn sm primary" data-act="addProject">+ 新增项目</button>
       </div>
     </div>
-    <div class="card-body">
+    <div id="projectResults" class="card-body">
       <div class="tbl-wrap" style="max-height:420px">
         <table class="tbl">
           <thead><tr><th>项目编号</th><th>售前编号</th><th>项目名称</th><th class="num">预算池</th>
@@ -2910,7 +3048,7 @@ VIEWS.base = function () {
           </tbody>
         </table>
       </div>
-      ${pagerHTML(pg.total, pg.pages)}
+      ${listPager("projects",pg)}
     </div>
   </div>
 
@@ -2941,7 +3079,6 @@ VIEWS.base = function () {
           <button class="btn sm" data-act="exportJSON">导出 JSON</button>
           <button class="btn sm" data-act="importJSON">导入 JSON</button>
           <button class="btn sm" data-act="importExcel">批量上传台账</button>
-          <button class="btn sm" data-act="exportDaily">导出主台账</button>
         </div>
         <div style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7">
           日常修改自动同步；建议定期导出 JSON，作为独立数据备份。
@@ -3402,11 +3539,16 @@ function handleAct(act, el, e) {
       UI.orderF[d.k] = el.value; UI.page = 1; render(); break;
     case 'orderReset':
       UI.orderF = { fulfill: '', cat: '', branch: '', owner: '', dept: '' };
-      UI.search = ''; document.getElementById('globalSearch').value = ''; UI.page = 1; render(); break;
+      UI.search = ''; UI.page = 1; render(); break;
     case 'ledgerTab': UI.ledgerTab = d.k; render(); break;
     case 'warnTab': UI.warnFilter = d.k; render(); break;
+    case 'listMove': {
+      const state = listPaging[d.key];
+      if (state) keepPagerPosition(d.key,()=>{ state.page=Math.max(1,state.page+Number(d.d)); return refreshPagedList(d.key); });
+      break;
+    }
     case 'page':
-      UI.page = Math.max(1, UI.page + Number(d.k)); render(); break;
+      keepPagerPosition('orders',()=>{ UI.page=Math.max(1,UI.page+Number(d.k)); render(true); }); break;
     case 'scrollOrders': {
       const wrap = document.getElementById('ordersTableWrap');
       if (wrap) wrap.scrollBy({ left: Number(d.k) * Math.max(420, wrap.clientWidth * 0.72), behavior: 'smooth' });
@@ -3416,12 +3558,16 @@ function handleAct(act, el, e) {
     case 'deleteOrder': deleteOrder(d.id); break;
     case 'confirmDeleteOrder': confirmDeleteOrder(d.id); break;
     case 'confirmAccept': {
-      const sel = document.getElementById('acceptOrderSel');
+      if (!canEdit()) { toast('只读账号无验收权限'); return; }
       const date = document.getElementById('acceptDate');
-      const o = sel && DB.orders.find(x => x.id === sel.value);
-      if (!o || !date || !date.value) { toast('请选择采购单和实际验收日期'); return; }
-      o.actAccept = date.value;
-      save(); closeModal(); toast('已完成验收，实际验收日期已写入台账');
+      if (!date || !date.value) { toast('请选择实际验收日期'); return; }
+      const orders = DB.orders.filter(o => pendingAcceptIds.has(o.id) && o.fulfillStatus !== '终止' && !o.actAccept);
+      if (!orders.length) { closeModal(); toast('所选采购单已验收或不可验收'); return; }
+      orders.forEach(o => { o.actAccept = date.value; });
+      pendingAcceptIds.clear();
+      UI.selected.clear();
+      save(true); closeModal(); render(true);
+      toast('已验收 ' + orders.length + ' 张采购单');
       break;
     }
     case 'addItem': {
@@ -3493,14 +3639,14 @@ function handleAct(act, el, e) {
     }
     case 'sel':
       if (el.checked) UI.selected.add(d.id); else UI.selected.delete(d.id);
-      render();
+      render(true);
       break;
     case 'selAll': {
       const list = filteredOrders();
       const pg = pageSlice(list);
       if (el.checked) pg.rows.forEach(o => UI.selected.add(o.id));
       else pg.rows.forEach(o => UI.selected.delete(o.id));
-      render();
+      render(true);
       break;
     }
     case 'batchFulfill': openBatchFulfill(); break;
@@ -3685,20 +3831,22 @@ function updateAcceptBrief() {
     <dt>到货日期</dt><dd>${esc(o.actArrive || '—')}</dd></dl>`;
 }
 function filterSupplierTable(value) {
-  const q = String(value || '').trim().toLowerCase();
-  const rows = Array.from(document.querySelectorAll('#supTableBody tr[data-search]'));
-  let visible = 0;
-  rows.forEach(row => {
-    const show = !q || String(row.dataset.search || '').includes(q);
-    row.style.display = show ? '' : 'none';
-    if (show) visible++;
-  });
-  const empty = document.getElementById('supEmptyRow');
-  if (empty) empty.style.display = visible ? 'none' : '';
-  const count = document.getElementById('supResultCount');
-  if (count) count.textContent = q ? ('筛选 ' + visible + ' 家 / 共 ' + rows.length + ' 家') : (rows.length + ' 家 · 新供应商随采购单自动入库');
+  UI.baseSupSearch = String(value || '');
+  if (listPaging.baseSuppliers) listPaging.baseSuppliers.page=1;
+  const all=allSupplierNames(), q=UI.baseSupSearch.trim().toLowerCase();
+  const pg=listPage('baseSuppliers',all.filter(n=>n.toLowerCase().includes(q)));
+  const body=document.getElementById('supTableBody'), pager=document.getElementById('baseSupPager');
+  const count=document.getElementById('supResultCount');
+  if (!body || !pager) return;
+  const stats=new Map(supplierAgg().map(x=>[x.name,x]));
+  body.innerHTML=pg.rows.map(name=>{
+    const st=stats.get(name)||{count:0,amount:0,last:''};
+    return `<tr data-search="${esc(name.toLowerCase())}"><td><button class="supplier-name" data-act="supDetail" data-name="${esc(name)}">${esc(name)}</button></td>
+      <td class="num">${st.count || '—'}</td><td class="num">${st.count?money(st.amount):'—'}</td><td>${esc(st.last || '—')}</td></tr>`;
+  }).join('') || '<tr><td colspan="4">没有匹配的供应商</td></tr>';
+  pager.innerHTML=listPager('baseSuppliers',pg);
+  if(count) count.textContent=q?('筛选 '+pg.total+' 家 / 共 '+all.length+' 家'):(all.length+' 家 · 新供应商随采购单自动入库');
 }
-
 function deleteOrder(id) {
   if (!canEdit()) { toast('只读账号无删除权限'); return; }
   const o = DB.orders.find(x => x.id === id);
@@ -3721,26 +3869,38 @@ function confirmDeleteOrder(id) {
   toast('已删除采购单 ' + (o.reqNo || ''));
 }
 
+const pendingAcceptIds = new Set();
 function openAcceptModal(preselect) {
-  let candidates = DB.orders.filter(o => o.fulfillStatus !== '终止' && !o.actAccept);
-  if (preselect && !candidates.some(o => o.id === preselect)) {
-    const current = DB.orders.find(o => o.id === preselect);
-    if (current) candidates.unshift(current);
-  }
-  if (!candidates.length) { toast('当前没有待验收采购单'); return; }
-  candidates.sort((a, b) => String(b.reqDate).localeCompare(String(a.reqDate)));
-  openModal(`<div class="modal-head"><h3>一键验收</h3><button class="x" data-act="closeModal">×</button></div>
+  if (!canEdit()) { toast('只读账号无验收权限'); return; }
+  const ids = new Set(preselect ? [preselect] : UI.selected);
+  if (!ids.size) { toast('请先勾选需要验收的采购单'); return; }
+  const chosen = DB.orders.filter(o => ids.has(o.id));
+  const orders = chosen.filter(o => o.fulfillStatus !== '终止' && !o.actAccept);
+  if (!orders.length) { toast('所选采购单已验收或不可验收'); return; }
+  pendingAcceptIds.clear();
+  orders.forEach(o => pendingAcceptIds.add(o.id));
+  const cards = orders.map(o => {
+    const items = orderItems(o);
+    const content = items.map(it => it.content || '未填写').join(' / ');
+    return `<div class="accept-brief" style="margin-bottom:10px;padding:12px;border:1px solid #e2e8f0;border-radius:10px">
+      <b>${esc(o.reqNo || '未编号')}</b>
+      <dl class="kv"><dt>项目</dt><dd>${esc([o.projectCode,o.projectName].filter(Boolean).join(' ') || '—')}</dd>
+      <dt>采购内容</dt><dd style="white-space:pre-line">${esc(content)}</dd>
+      <dt>供应商</dt><dd>${esc(o.supplier || '—')}</dd>
+      <dt>节点金额</dt><dd>${money(o.nodeAmount)}</dd>
+      <dt>采购负责人</dt><dd>${esc(o.owner || '—')}</dd></dl></div>`;
+  }).join('');
+  openModal(`<div class="modal-head"><h3>确认验收 · ${orders.length} 张采购单</h3><button class="x" data-act="closeModal">×</button></div>
     <div class="modal-body">
-      <div class="fld" style="margin-bottom:14px"><label>选择采购单</label>
-        <select id="acceptOrderSel" data-act="acceptSelect">${candidates.map(o => `<option value="${o.id}" ${o.id === preselect ? 'selected' : ''}>${esc(o.reqNo || '未编号')} · ${esc((o.content || '').replace(/\n/g, ' / '))} · ${esc(o.supplier || '')}</option>`).join('')}</select></div>
       <div class="fld" style="margin-bottom:14px"><label>实际验收日期</label><input id="acceptDate" type="date" value="${today()}"></div>
-      <div id="acceptBrief" class="accept-brief"></div>
-      <div class="sec-note" style="margin:12px 0 0">仅更新实际验收日期；提交财务日期按实际业务时间单独填写。</div>
+      <div style="max-height:45vh;overflow:auto">${cards}</div>
+      ${chosen.length > orders.length ? '<p class="sec-note">已跳过 '+(chosen.length-orders.length)+' 张已验收或终止的采购单。</p>' : ''}
+      <div class="sec-note">确认后仅写入实际验收日期。</div>
     </div>
     <div class="modal-foot"><div class="sp"><button class="btn" data-act="closeModal">取消</button>
-      <button class="btn primary" data-act="confirmAccept">确认验收</button></div></div>`, 'sm');
-  updateAcceptBrief();
+    <button class="btn primary" data-act="confirmAccept">确认验收</button></div></div>`, 'sm');
 }
+
 function openSupplierForm() {
   openModal(`<div class="modal-head"><h3>新增供应商</h3><button class="x" data-act="closeModal">×</button></div>
     <div class="modal-body"><div class="fld"><label>供应商名称</label><input id="supplierNameInput" autocomplete="off"></div></div>
@@ -4035,6 +4195,16 @@ function bindGlobal() {
       if (b) { b.entity = el.value; save(true); toast(b.short + ' 的甲方主体已更新'); }
       return;
     }
+    if (act === 'listSize') {
+      const n = Number(el.value), state = listPaging[el.dataset.key];
+      if (state && [10,20,50,100].includes(n)) keepPagerPosition(el.dataset.key,()=>{ state.size=n; state.page=1; return refreshPagedList(el.dataset.key); });
+      return;
+    }
+    if (act === 'orderPageSize') {
+      const n = Number(el.value);
+      if ([10,20,50,100].includes(n)) keepPagerPosition('orders',()=>{ UI.orderPageSize=n; UI.page=1; render(true); });
+      return;
+    }
     if (act === 'acceptSelect') { updateAcceptBrief(); return; }
     if (act === 'branchChange') {
       const m = document.querySelector('.modal');
@@ -4047,6 +4217,10 @@ function bindGlobal() {
       handleAct(act, el, e);
     }
   });
+  document.addEventListener('compositionend', e => {
+    const el=e.target.closest('[data-act]');
+    if (el) handleListSearch(el);
+  });
   document.addEventListener('input', e => {
     const el = e.target.closest('[data-act]');
     if (!el) return;
@@ -4057,12 +4231,16 @@ function bindGlobal() {
       bindGlobal._t = setTimeout(render, 260);
       return;
     }
+    if (['supSearch','projSearch','applySearch','ledgerSearch'].includes(act)) {
+      if (!e.isComposing) handleListSearch(el);
+      return;
+    }
     if (act === 'supSearch') {
       UI.supSearch = el.value; clearTimeout(bindGlobal._s);
       bindGlobal._s = setTimeout(render, 260); return;
     }
     if (act === 'projSearch') {
-      UI.projSearch = el.value; UI.page = 1;
+      UI.projSearch = el.value; UI.page = 1; if(listPaging.projects) listPaging.projects.page=1;
       clearTimeout(bindGlobal._p);
       bindGlobal._p = setTimeout(render, 260); return;
     }
@@ -4076,11 +4254,6 @@ function bindGlobal() {
     if (typeof hideProjList === 'function') hideProjList();
     if (typeof hideSupplierList === 'function') hideSupplierList();
   }, true);
-  document.getElementById('newOrderBtn').onclick = () => {
-    if (!canEdit()) { toast('只读账号无修改权限'); return; }
-    openOrderForm(null);
-  };
-  document.getElementById('bellBtn').onclick = () => { UI.route = 'warn'; location.hash = '#/warn'; render(); };
   document.getElementById('menuBtn').onclick = () => {
     document.getElementById('sidebar').classList.add('open');
     document.getElementById('mask').classList.add('on');
@@ -4088,11 +4261,6 @@ function bindGlobal() {
   document.getElementById('mask').onclick = () => {
     document.getElementById('sidebar').classList.remove('open');
     document.getElementById('mask').classList.remove('on');
-  };
-  document.getElementById('globalSearch').oninput = e => {
-    UI.search = e.target.value; UI.page = 1;
-    clearTimeout(bindGlobal._g);
-    bindGlobal._g = setTimeout(() => { if (UI.route !== 'orders' && UI.search) { UI.route = 'orders'; location.hash = '#/orders'; } render(); }, 300);
   };
 }
 
