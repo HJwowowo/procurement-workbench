@@ -494,6 +494,17 @@ body.ro [data-act="sel"],body.ro [data-act="selAll"]{display:none!important}
 }
 </style>
 <style id="paginationLayout">.pagination-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 4px;font-size:12px;color:var(--muted);text-align:right}.pagination-controls select{width:auto}.pagination-controls .btn{flex-shrink:0}</style>
+<style id="quickFilterLayout">
+.quick-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.quick-filter .quick-row{display:flex;align-items:center;gap:5px;min-width:0}
+.quick-filter .quick-row select,.quick-filter .quick-row input{min-width:0;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--surface,#fff);color:inherit;padding:0 5px;font-size:13px}
+.quick-filter [data-qkey]{flex:1 1 90px;max-width:145px}
+.quick-filter [data-qop]{flex:0 0 68px;width:68px}
+.quick-filter [data-qvalue]{flex:1 1 100px;width:100px}
+@media(max-width:1050px){.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.quick-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body class="auth-lock">
 <div class="app">
@@ -590,7 +601,7 @@ const UI = {
   archiveOnly: false,
   supSearch: '',
   page: 1,
-  pageSize: 50
+  pageSize: 10
 };
 
 /* ============================================================
@@ -709,11 +720,12 @@ function mkOrder(o) {
     payMethod: '网上划款', procType: '其他采购', procTypeNew: '',
     hasNda: '否', hasTechAgree: '否',
     invoiceType: '', invoiceNo: '', invoiceDate: '',
-    actAccept: '', submitFinDate: '', oaPayDate: '', payFlowNo: '', actPay: '',
+    makeAcceptance: '否', actAccept: '', submitFinDate: '', oaPayDate: '', payFlowNo: '', actPay: '',
     estAccept: '', estPay: '', folderName: '',
     fulfillStatus: '进行中', hasFramework: '',
     owner: '', notes: '', nodes: [], items: []
   }, src);
+  out.makeAcceptance = out.makeAcceptance === '是' ? '是' : '否';
   const legacy = [mkItem({}, out)];
   const source = Array.isArray(src.items) && src.items.length ? src.items : legacy;
   out.items = source.map(it => mkItem(it, out));
@@ -731,7 +743,7 @@ function mkOrder(o) {
   out.hasTechAgree = normalizeYesNo(out.hasTechAgree);
   out.hasFramework = normalizeYesNo(out.hasFramework);
   out.fulfillStatus = normalizeFulfill(out.fulfillStatus);
-  out.month = monthLabel(out.reqDate);
+  out.month = Object.prototype.hasOwnProperty.call(src, 'month') ? src.month : monthLabel(out.reqDate);
   out.folderName = out.items.map(it => folderNameFor(out, it)).join('\n');
   return out;
 }
@@ -2017,6 +2029,7 @@ const ROUTES = [
   { id: 'ledger', name: '02分类台账', icon: '▥', group: '自动派生' },
   { id: 'warn', name: '预警中心', icon: '⚠', group: '风控归档' },
   { id: 'archive', name: '归档核查', icon: '🗂', group: '风控归档' },
+  { id: 'acceptance', name: '验收单', icon: '▤', group: '风控归档' },
   { id: 'supplier', name: '供应商档案', icon: '◈', group: '分析' },
   { id: 'todo', name: '待办跟进', icon: '✓', group: '分析' },
   { id: 'base', name: '基础信息中心', icon: '⚙', group: '配置' },
@@ -2282,7 +2295,7 @@ function handleListSearch(el) {
 }
 
 function listPage(key, rows) {
-  const state = listPaging[key] || (listPaging[key] = {page:1,size:50});
+  const state = listPaging[key] || (listPaging[key] = {page:1,size:10});
   const pages = Math.max(1, Math.ceil(rows.length / state.size));
   state.page = Math.min(pages, Math.max(1,state.page));
   const start = (state.page-1)*state.size;
@@ -2337,7 +2350,7 @@ function refreshPagedList(key) {
 }
 function pageSlice(list) {
   const total = list.length;
-  const size = UI.route === 'orders' ? (UI.orderPageSize || 50) : UI.pageSize;
+  const size = UI.route === 'orders' ? (UI.orderPageSize || 10) : UI.pageSize;
   const pages = Math.max(1, Math.ceil(total / size));
   if (UI.page > pages) UI.page = pages;
   const start = (UI.page - 1) * size;
@@ -2345,7 +2358,7 @@ function pageSlice(list) {
 }
 function pagerHTML(total, pages) {
   const size = UI.route === 'orders' ? '<select data-act="orderPageSize" aria-label="每页显示数量">' +
-    [10,20,50,100].map(n=>'<option value="'+n+'" '+((UI.orderPageSize||50)===n?'selected':'')+'>'+n+' 条/页</option>').join('')+'</select>' : '';
+    [10,20,50,100].map(n=>'<option value="'+n+'" '+((UI.orderPageSize||10)===n?'selected':'')+'>'+n+' 条/页</option>').join('')+'</select>' : '';
   let html='<div class="pagination-controls" data-pager-key="orders"><span>共 '+total+' 条 · 第 '+UI.page+'/'+pages+' 页</span>'+size;
   if (pages>1) {
     html+='<button class="btn sm" data-act="page" data-k="-1" '+(UI.page<=1?'disabled':'')+'>上一页</button>';
@@ -2527,6 +2540,57 @@ function phaseBadges(o) {
   if (num(o.nodeAmount) > num(DB.settings.inquiryThreshold) && o.hasInquiry !== '有') out.push(pill('缺询价表', 'p-purple'));
   return out.join(' ');
 }
+
+function quickFields() {
+  const keys=['reqNo','reqDate','orderDate','projectCode','projectName','presaleNo','supplier','content','spec','category','branch','dept','applicant','owner','contractNo','contractDate','fulfillStatus','awardAmount','nodeAmount','estArrive','actArrive','estAccept','actAccept','submitFinDate','oaPayDate','estPay','actPay','invoiceNo','invoiceDate','payFlowNo','entity'];
+  return keys.map(k=>DAILY_COLS.find(c=>c.k===k)).filter(Boolean);
+}
+function quickDateField(key) {
+  return ['reqDate','orderDate','contractDate','estArrive','actArrive','estAccept','actAccept','submitFinDate','oaPayDate','estPay','actPay','invoiceDate'].includes(key);
+}
+function defaultQuickDraft() {
+  return [{key:'all',op:'等于',value:''},{key:'all',op:'包含',value:''},{key:'all',op:'等于',value:''}];
+}
+function quickDraft() {
+  return UI.quickDraft || (UI.quickDraft=defaultQuickDraft());
+}
+function quickFilterHTML() {
+  const fields=quickFields();
+  return `<div class="card quick-filter" style="padding:12px 16px;margin-bottom:14px">
+    <div class="quick-heading"><b>快捷过滤</b>
+      <button class="btn sm" data-act="quickAdd">＋ 条件</button>
+      <button class="btn sm primary" data-act="quickApply">查询</button>
+      <button class="btn sm ghost" data-act="quickReset">重置</button></div>
+    <div class="quick-grid">${quickDraft().map((r,i)=>`<div class="quick-row">
+      <select data-qkey aria-label="过滤字段"><option value="all" ${r.key==='all'?'selected':''}>全部</option>${fields.map(c=>`<option value="${esc(c.k)}" ${c.k===r.key?'selected':''}>${esc(c.t.replace(/\n/g,' '))}</option>`).join('')}</select>
+      <select data-qop aria-label="比较方式" ${r.key==='all'?'disabled':''}>${(quickDateField(r.key)?['等于','不等于','大于','小于']:['包含','不包含','等于','不等于','大于','小于']).map(op=>`<option ${op===r.op?'selected':''}>${op}</option>`).join('')}</select>
+      <input data-qvalue type="${quickDateField(r.key)?'date':'text'}" value="${esc(r.value)}" placeholder="${r.key==='all'?'无需过滤':'输入关键词'}" ${r.key==='all'?'disabled':''} aria-label="过滤值">
+      ${quickDraft().length>1?`<button class="btn sm ghost" data-act="quickRemove" data-i="${i}" aria-label="移除条件">×</button>`:''}
+    </div>`).join('')}</div>
+  </div>`;
+}
+function collectQuickDraft() {
+  const rows=document.querySelectorAll('.quick-row');
+  if(rows.length) UI.quickDraft=Array.from(rows,r=>({key:r.querySelector('[data-qkey]').value,op:r.querySelector('[data-qop]').value,value:r.querySelector('[data-qvalue]').value}));
+}
+function passQuickFilters(row) {
+  return (UI.quickApplied || []).every(f=>{
+    if(f.key==='all') return true;
+    const q=String(f.value || '').trim().toLowerCase();
+    if(!q) return true;
+    const raw=row[f.key], v=String(raw == null?'':raw).toLowerCase();
+    if(f.op==='包含') return v.includes(q);
+    if(f.op==='不包含') return !v.includes(q);
+    if(f.op==='等于') return v===q;
+    if(f.op==='不等于') return v!==q;
+    if(v==='') return false;
+    const numeric=typeof raw==='number';
+    if(numeric && !Number.isFinite(Number(q))) return false;
+    const a=numeric?raw:v,b=numeric?Number(q):q;
+    return f.op==='大于'?a>b:f.op==='小于'?a<b:true;
+  });
+}
+
 function filteredOrders() {
   const f = UI.orderF;
   return flattenOrders(DB.orders).filter(o => {
@@ -2535,7 +2599,7 @@ function filteredOrders() {
     if (f.branch && o.branch !== f.branch) return false;
     if (f.owner && o.owner !== f.owner) return false;
     if (f.dept && o.dept !== f.dept) return false;
-    return matchSearch(o, UI.search);
+    return matchSearch(o, UI.search) && passQuickFilters(o);
   }).sort((a, b) => String(b.reqDate).localeCompare(String(a.reqDate)) || String(a.reqNo).localeCompare(String(b.reqNo)) || a.itemIndex - b.itemIndex)
     .map((r, i) => { r._sn = i + 1; r.accepted = r.actAccept ? '是' : '否'; return r; });
 }
@@ -2558,6 +2622,7 @@ function dailyCellHTML(o, c) {
 }
 
 VIEWS.orders = function () {
+  const dailyViewCols = DAILY_COLS.filter(c=>c.k!=='stockStatus');
   const list = filteredOrders();
   const pg = pageSlice(list);
   const owners = [...new Set(DB.orders.map(o => o.owner).filter(Boolean))];
@@ -2569,7 +2634,6 @@ VIEWS.orders = function () {
   <div class="page-head">
     <div><h2>日常采购实时更新</h2></div>
     <div class="sp">
-      <button class="btn" data-act="acceptOrder">✓ 一键验收</button>
       <button class="btn" data-act="importExcel">批量上传台账</button>
       <button class="btn" data-act="exportFiltered">导出当前筛选</button>
       <button class="btn" data-act="exportDaily">导出主台账</button>
@@ -2577,32 +2641,10 @@ VIEWS.orders = function () {
     </div>
   </div>
 
-  <div class="card" style="padding:13px 16px;margin-bottom:14px">
-    <div class="filters">
-      <div class="fld"><label>履行状态</label>
-        <select data-act="oFilter" data-k="fulfill"><option value="">全部</option>
-          ${FULFILL.map(s => `<option ${UI.orderF.fulfill === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-      <div class="fld"><label>类别</label>
-        <select data-act="oFilter" data-k="cat"><option value="">全部</option>
-          ${CATS.map(c => `<option ${UI.orderF.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-      <div class="fld"><label>分支机构</label>
-        <select data-act="oFilter" data-k="branch"><option value="">全部</option>
-          ${DB.branches.map(b => `<option ${UI.orderF.branch === b.short ? 'selected' : ''}>${esc(b.short)}</option>`).join('')}</select></div>
-      <div class="fld"><label>负责人</label>
-        <select data-act="oFilter" data-k="owner"><option value="">全部</option>
-          ${owners.map(o => `<option ${UI.orderF.owner === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
-      <div class="fld"><label>申请部门</label>
-        <select data-act="oFilter" data-k="dept"><option value="">全部</option>
-          ${depts.map(o => `<option ${UI.orderF.dept === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>
-      <div class="fld grow"><label>关键词</label>
-        <input data-act="searchInput" value="${esc(UI.search)}" placeholder="单号 / 项目 / 供应商 / 合同号"></div>
-      <button class="btn ghost sm" data-act="orderReset">清空</button>
-    </div>
-  </div>
-
+  ${quickFilterHTML()}
   <div class="card">
     <div class="card-head">
-      <h3>${list.length} 项<span class="sub" style="margin-left:8px">全部 ${DAILY_COLS.length} 列 · 含税节点合计 ${money(amt)}</span></h3>
+      <h3>${list.length} 项<span class="sub" style="margin-left:8px">全部 ${dailyViewCols.length} 列 · 含税节点合计 ${money(amt)}</span></h3>
       <div class="sp">
         ${sel ? `<span class="pill p-blue">已选 ${sel} 张</span>
           <button class="btn sm" data-act="batchFulfill">批量改状态</button>
@@ -2616,21 +2658,20 @@ VIEWS.orders = function () {
         <table class="tbl orders-ledger">
           <thead><tr>
             <th class="sticky-check"><input type="checkbox" data-act="selAll" ${pg.rows.length && pg.rows.every(o => UI.selected.has(o.id)) ? 'checked' : ''}></th>
-            ${DAILY_COLS.map(c => `<th class="${c.n || c.p ? 'num' : ''}">${esc(c.t)}</th>`).join('')}
+            ${dailyViewCols.map(c => `<th class="${c.n || c.p ? 'num' : ''}">${esc(c.t)}</th>`).join('')}
             <th class="sticky-op">操作</th>
           </tr></thead>
           <tbody>
           ${pg.rows.length ? pg.rows.map(o => `
             <tr class="${o.fulfillStatus === '终止' ? 'row-cancelled' : ''}">
               <td class="sticky-check"><input type="checkbox" data-act="sel" data-id="${o.id}" ${UI.selected.has(o.id) ? 'checked' : ''}></td>
-              ${DAILY_COLS.map(c => dailyCellHTML(o, c)).join('')}
+              ${dailyViewCols.map(c => dailyCellHTML(o, c)).join('')}
               <td class="sticky-op"><div class="row-actions">
-                ${!o.actAccept && o.fulfillStatus !== '终止' ? `<button class="btn sm primary" data-act="acceptOrder" data-id="${o.id}">验收</button>` : ''}
                 <button class="btn sm ghost" data-act="editOrder" data-id="${o.id}">编辑</button>
                 <button class="btn sm ghost" data-act="cloneOrder" data-id="${o.id}">复制</button>
                 ${canEdit() ? `<button class="btn sm danger" data-act="deleteOrder" data-id="${o.id}">删除</button>` : ''}
               </div></td>
-            </tr>`).join('') : `<tr><td colspan="${DAILY_COLS.length + 2}"><div class="empty"><span class="big">▤</span>没有符合条件的单据</div></td></tr>`}
+            </tr>`).join('') : `<tr><td colspan="${dailyViewCols.length + 2}"><div class="empty"><span class="big">▤</span>没有符合条件的单据</div></td></tr>`}
           </tbody>
         </table>
       </div>
@@ -2786,6 +2827,23 @@ VIEWS.warn = function () {
 /* ============================================================
    12. 视图：归档核查
    ============================================================ */
+
+VIEWS.acceptance = function () {
+  const rows=DB.orders.filter(o=>o.makeAcceptance!=='是');
+  const pg=listPage('acceptance',rows);
+  return `<div class="page-head"><div><h2>验收单</h2></div></div>
+    <div class="card"><div class="card-head"><h3>待补充验收单 · ${rows.length} 张</h3></div>
+    <div class="card-body"><div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>采购申请单编号</th><th>项目名称</th><th>采购内容</th><th>供应商</th><th class="num">节点金额</th><th>是否制作验收单</th><th>操作</th></tr></thead>
+    <tbody>${pg.rows.length?pg.rows.map(o=>`<tr><td>${esc(o.reqNo || '—')}</td><td>${esc(o.projectName || '—')}</td>
+      <td style="white-space:normal">${esc(orderItems(o).map(it=>it.content).filter(Boolean).join(' / ') || '—')}</td>
+      <td>${esc(o.supplier || '—')}</td><td class="num">${money(o.nodeAmount)}</td><td>否</td>
+      <td><button class="btn sm" data-act="editOrder" data-id="${esc(o.id)}">补充 / 修改</button></td></tr>`).join(''):
+      '<tr><td colspan="7"><div class="empty">暂无待补充验收单</div></td></tr>'}</tbody></table></div>
+      ${listPager('acceptance',pg)}
+    </div></div>`;
+};
+
 VIEWS.archive = function () {
   let rows = DB.orders.filter(o => o.fulfillStatus !== '终止').map(o => Object.assign(rowCalc(o), { _at: attachMiss(o) }));
   const bad = rows.filter(r => !r._at.ok).length;
@@ -3218,8 +3276,8 @@ function orderFormHTML(o, isNew) {
         <select name="branch" data-act="branchChange">${DB.branches.map(b => `<option value="${esc(b.short)}" ${o.branch === b.short ? 'selected' : ''}>${esc(b.short)}</option>`).join('')}</select></div>
       <div class="fld"><label>合同签订主体（自动）</label>
         <input name="entity" value="${esc(o.entity || entityOf(o.branch))}" readonly style="background:#F8FAFC;color:var(--muted)"></div>
-      <div class="fld"><label>录入月份（自动）</label>
-        <input name="month" value="${esc(o.month || monthLabel(o.reqDate))}" readonly style="background:#F8FAFC;color:var(--muted)"></div>
+      <div class="fld"><label>录入月份</label>
+        ${selHTML('month', Array.from({length:12},(_,i)=>(i+1)+'月份'), o.month || '', '请选择月份')}</div>
       <div class="fld"><label>采购负责人 *</label>${inp('owner', o.owner, 'text')}</div>
       <div class="fld"><label>采购申请部门 *</label>${inp('dept', o.dept, 'text')}</div>
       <div class="fld"><label>采购申请人</label>${inp('applicant', o.applicant, 'text')}</div>
@@ -3283,6 +3341,7 @@ function orderFormHTML(o, isNew) {
 
     <div class="form-sec">六、交付与验收</div>
     <div class="frm-grid">
+      <div class="fld"><label>是否制作验收单</label>${selHTML('makeAcceptance', ['否','是'], o.makeAcceptance || '否')}</div>
       <div class="fld"><label>采购日期</label>${inp('orderDate', o.orderDate, 'date')}</div>
       <div class="fld"><label>预计到货日期</label>${inp('estArrive', o.estArrive, 'date')}</div>
       <div class="fld"><label>到货日期</label>${inp('actArrive', o.actArrive, 'date')}</div>
@@ -3328,7 +3387,7 @@ function openOrderForm(id, preset) {
     if (!src) return;
     o = JSON.parse(JSON.stringify(src));
   } else {
-    o = mkOrder({ reqNo: nextReqNo(), reqDate: today(), arriveDeptDate: today(), month: monthLabel(today()), owner: '', entity: entityOf('天津') });
+    o = mkOrder({ reqNo: '', reqDate: '', arriveDeptDate: '', month: '', owner: '', entity: entityOf('天津') });
   }
   openModal(orderFormHTML(o, isNew));
   projPop();
@@ -3542,6 +3601,15 @@ function handleAct(act, el, e) {
       UI.search = ''; UI.page = 1; render(); break;
     case 'ledgerTab': UI.ledgerTab = d.k; render(); break;
     case 'warnTab': UI.warnFilter = d.k; render(); break;
+    case 'quickAdd':
+      collectQuickDraft(); quickDraft().push({key:'all',op:'包含',value:''}); render(true); break;
+    case 'quickRemove':
+      collectQuickDraft(); if(quickDraft().length>1) quickDraft().splice(Number(d.i),1); render(true); break;
+    case 'quickApply':
+      collectQuickDraft(); UI.quickApplied=quickDraft().map(r=>({...r})); UI.page=1; render(true); break;
+    case 'quickReset':
+      UI.quickDraft=defaultQuickDraft(); UI.quickApplied=[]; UI.page=1;
+      UI.orderF={fulfill:'',cat:'',branch:'',owner:'',dept:''}; UI.search=''; render(true); break;
     case 'listMove': {
       const state = listPaging[d.key];
       if (state) keepPagerPosition(d.key,()=>{ state.page=Math.max(1,state.page+Number(d.d)); return refreshPagedList(d.key); });
@@ -3591,8 +3659,8 @@ function handleAct(act, el, e) {
       const src = DB.orders.find(x => x.id === d.id);
       if (!src) break;
       const c = JSON.parse(JSON.stringify(src));
-      c.id = uid('p'); c.reqNo = nextReqNo(); c.reqDate = today(); c.arriveDeptDate = today();
-      c.month = monthLabel(today()); c.actArrive = ''; c.actAccept = ''; c.actPay = ''; c.invoiceNo = '';
+      c.id = uid('p'); c.reqNo = ''; c.reqDate = ''; c.arriveDeptDate = '';
+      c.month = ''; c.actArrive = ''; c.actAccept = ''; c.actPay = ''; c.invoiceNo = '';
       c.invoiceDate = ''; c.submitFinDate = ''; c.oaPayDate = ''; c.payFlowNo = '';
       c.fulfillStatus = '尚未启动'; c.estArrive = ''; c.estAccept = ''; c.estPay = '';
       openOrderForm(null, c);
@@ -3601,14 +3669,14 @@ function handleAct(act, el, e) {
     case 'saveOrder': {
       const data = collectForm();
       data.items = collectItems().filter(it => it.content || it.spec || num(it.nodeAmount) || num(it.awardAmount));
-      if (!data.reqNo) { toast('请填写采购申请单编号'); return; }
+      if (!String(data.reqNo || '').trim()) { toast('请填写采购申请单编号'); return; }
+      if (!data.reqDate) { toast('请选择采购申请日期'); return; }
       if (!data.items.length) { toast('请至少添加一项物料'); return; }
       if (data.items.some(it => !it.content)) { toast('请填写每项物料的采购内容'); return; }
       if (!String(data.supplier || '').trim()) { toast('请填写定点单位'); return; }
       const duplicate = DB.orders.find(x => String(x.reqNo || '').trim() === String(data.reqNo).trim() && (d.new === '1' || x.id !== d.id));
       if (duplicate) { toast('采购申请单编号已存在，请核对后再保存'); return; }
       data.entity = data.entity || entityOf(data.branch);
-      data.month = monthLabel(data.reqDate);
       ensureSupplier(data.supplier, true);
       if (d.new === '1') {
         const o = mkOrder(data);
@@ -4164,6 +4232,27 @@ function exportArchiveXLS() {
    18. 初始化
    ============================================================ */
 function bindGlobal() {
+  document.addEventListener('change', e=>{
+    const field=e.target.closest('[data-qkey]');
+    if(!field) return;
+    const row=field.closest('.quick-row');
+    const op=row.querySelector('[data-qop]'), value=row.querySelector('[data-qvalue]');
+    if(field.value==='all') {
+      op.disabled=true; value.disabled=true; value.value=''; value.type='text'; value.placeholder='无需过滤'; collectQuickDraft(); return;
+    }
+    const isDate=quickDateField(field.value);
+    op.disabled=false; value.disabled=false; value.placeholder='输入关键词';
+    const options=isDate?['等于','不等于','大于','小于']:['包含','不包含','等于','不等于','大于','小于'];
+    const previous=op.value; op.innerHTML=options.map(x=>'<option>'+x+'</option>').join('');
+    op.value=options.includes(previous)?previous:(isDate?'等于':'包含');
+    value.type=isDate?'date':'text'; value.value=''; collectQuickDraft();
+  });
+  document.addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !e.isComposing && e.target.matches('.quick-row [data-qvalue]')) {
+      e.preventDefault(); const button=document.querySelector('.quick-filter [data-act="quickApply"]');
+      if(button) handleAct('quickApply',button,e);
+    }
+  });
   document.addEventListener('click', e => {
     if (!e.target.closest('#projCombo') && !e.target.closest('#projPop')) hideProjList();
     if (!e.target.closest('#supplierCombo') && !e.target.closest('#supplierPop')) hideSupplierList();
