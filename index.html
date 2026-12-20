@@ -934,7 +934,15 @@ const UI = {
    2. 存储：本地 + 可选云端
    ============================================================ */
 function lsRead() { try { const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
-function lsWrite() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('本地保存失败：' + e.message); } }
+function lsWrite() {
+  // 云端为唯一数据源；订单量较大时浏览器本地缓存配额有限，静默降级为不缓存，不打断业务
+  try {
+    if ((DB.orders || []).length > 500) { try { localStorage.removeItem(KEY); } catch (_) {} return; }
+    const s = JSON.stringify(DB);
+    if (s.length > 3500000) { try { localStorage.removeItem(KEY); } catch (_) {} return; }
+    localStorage.setItem(KEY, s);
+  } catch (e) { try { localStorage.removeItem(KEY); } catch (_) {} }
+}
 // 云端覆盖本地前先留一份快照，最多保留 3 份
 function backupLocal() {
   try {
@@ -1402,21 +1410,44 @@ async function syncNow() {
 }
 
 async function fetchOrders() {
-  let out = [], from = 0;
-  for (let i = 0; i < 30; i++) {
-    const r = await api('/rest/v1/wb_orders?select=id,data,updated_at&deleted=eq.false&order=updated_at.asc', {
-      headers: { Range: from + '-' + (from + 999), 'Range-Unit': 'items' }
-    });
-    if (!r.ok) {
-      const e = new Error('读取采购单失败 HTTP ' + r.status);
-      e.code = r.status; e.body = await r.text();
-      throw e;
-    }
-    const chunk = await r.json();
-    out = out.concat(chunk);
-    if (chunk.length < 1000) break;
-    from += 1000;
+  const base = '/rest/v1/wb_orders?select=id,data,updated_at&deleted=eq.false&order=updated_at.asc,id.asc';
+  const rangeHeaders = from => ({ Range: from + '-' + (from + 999), 'Range-Unit': 'items' });
+  const first = await api(base, { headers: Object.assign(rangeHeaders(0), { Prefer: 'count=exact' }) });
+  if (!first.ok) {
+    const e = new Error('读取采购单失败 HTTP ' + first.status);
+    e.code = first.status; e.body = await first.text();
+    throw e;
   }
+  let out = await first.json();
+  if (out.length < 1000) return out;
+  const cr = first.headers.get('content-range') || '';
+  const m = cr.match(/\/(\d+)\s*$/);
+  const total = m ? Number(m[1]) : 0;
+  const maxRows = 30000;
+  let pages;
+  if (total > 0) pages = Math.min(29, Math.max(0, Math.ceil(Math.min(total, maxRows) / 1000) - 1));
+  else pages = 29; // 未拿到总数时按旧逻辑继续探测，最多 30 页
+  const chunks = new Array(pages);
+  let next = 0;
+  async function worker() {
+    while (next < pages) {
+      const p = next++;
+      const from = (p + 1) * 1000;
+      const r = await api(base, { headers: rangeHeaders(from) });
+      if (!r.ok) {
+        const e = new Error('读取采购单失败 HTTP ' + r.status);
+        e.code = r.status; e.body = await r.text();
+        throw e;
+      }
+      const chunk = await r.json();
+      chunks[p] = chunk;
+      if (chunk.length < 1000) pages = Math.min(pages, p + 1);
+    }
+  }
+  const workers = [];
+  for (let w = 0; w < 4; w++) workers.push(worker());
+  await Promise.all(workers);
+  chunks.forEach(c => { if (Array.isArray(c)) out = out.concat(c); });
   return out;
 }
 
@@ -2471,7 +2502,7 @@ function navHTML() {
     if (r.group !== g) { html += '<div class="nav-group">' + r.group + '</div>'; g = r.group; }
     html += '<a class="nav-item' + (UI.route === r.id ? ' on' : '') + '" href="#/' + r.id + '" data-act="nav" data-id="' + r.id + '">'
       + '<span class="nav-ico">' + navIcon(r.id, r.icon) + '</span><span>' + r.name + '</span>'
-      + (r.id === 'warn' && n ? '<span class="nav-badge">' + n + '</span>' : '') + '</a>';
+      + (r.id === 'warn' && n ? '<span class="nav-badge">' + (n > 99 ? '99+' : n) + '</span>' : '') + '</a>';
   });
   return html;
 }
