@@ -1412,12 +1412,26 @@ async function syncNow() {
 async function fetchOrders() {
   const base = '/rest/v1/wb_orders?select=id,data,updated_at&deleted=eq.false&order=updated_at.asc,id.asc';
   const rangeHeaders = from => ({ Range: from + '-' + (from + 999), 'Range-Unit': 'items' });
-  const first = await api(base, { headers: Object.assign(rangeHeaders(0), { Prefer: 'count=exact' }) });
-  if (!first.ok) {
-    const e = new Error('读取采购单失败 HTTP ' + first.status);
-    e.code = first.status; e.body = await first.text();
-    throw e;
+  async function fetchRange(from, withCount) {
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const headers = Object.assign(rangeHeaders(from), withCount ? { Prefer: 'count=exact' } : {});
+        const r = await api(base, { headers });
+        if (r.ok) return r;
+        const e = new Error('读取采购单失败 HTTP ' + r.status);
+        e.code = r.status; e.body = await r.text();
+        lastErr = e;
+        if (r.status < 500 && r.status !== 429) throw e;
+      } catch (e) {
+        lastErr = e;
+        if (e && e.code && e.code < 500 && e.code !== 429) throw e;
+      }
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+    }
+    throw lastErr || new Error('读取采购单失败');
   }
+  const first = await fetchRange(0, true);
   let out = await first.json();
   if (out.length < 1000) return out;
   const cr = first.headers.get('content-range') || '';
@@ -1433,12 +1447,7 @@ async function fetchOrders() {
     while (next < pages) {
       const p = next++;
       const from = (p + 1) * 1000;
-      const r = await api(base, { headers: rangeHeaders(from) });
-      if (!r.ok) {
-        const e = new Error('读取采购单失败 HTTP ' + r.status);
-        e.code = r.status; e.body = await r.text();
-        throw e;
-      }
+      const r = await fetchRange(from, false);
       const chunk = await r.json();
       chunks[p] = chunk;
       if (chunk.length < 1000) pages = Math.min(pages, p + 1);
