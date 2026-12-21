@@ -831,6 +831,112 @@ table.tbl th.num{text-align:right}
 
 @media (min-width:1201px){.grid.g3:has(> .kpi)>.kpi:last-child:nth-child(7){grid-column:span 2}}
 
+/* ---------- 数据看板 · 浅暖灰 BI 风格 ---------- */
+.dash-shell{
+  background:#F6F5F2;border:1px solid #ECE9E2;border-radius:16px;padding:20px 20px 22px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
+}
+.dash-toolbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.dash-eyebrow{font-size:10.5px;letter-spacing:.16em;color:#8C8578;font-weight:650;margin-bottom:6px}
+.dash-toolbar h2{margin:0;font-size:21px;line-height:1.25;font-weight:650;color:#1C1B18;letter-spacing:-.01em}
+.dash-scope-line{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:12px;color:#7C766B}
+.dash-scope-dot{width:6px;height:6px;border-radius:50%;background:#3E5F8E;flex:0 0 6px}
+.dash-sep{color:#C6C0B5}
+.dash-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dash-filter-label{font-size:12px;color:#8C8578}
+.dash-chips{display:inline-flex;background:#fff;border:1px solid #E7E3DA;border-radius:999px;padding:3px;gap:2px;box-shadow:0 1px 2px rgba(28,27,24,.04);flex-wrap:wrap}
+.dash-chip{border:0;background:transparent;color:#6C665C;font-size:12.5px;line-height:1;padding:8px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.dash-chip:hover{color:#1C1B18;background:#F4F2ED}
+.dash-chip.on{background:#1F2937;color:#fff;font-weight:600}
+.dash-card{background:#fff;border:1px solid #EAE7DF;border-radius:14px;box-shadow:0 1px 2px rgba(28,27,24,.035);min-width:0}
+.dash-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.dash-kpi{padding:15px 14px 14px;position:relative;overflow:hidden}
+.dash-kpi-top{display:flex;align-items:center;gap:8px;margin-bottom:12px;min-width:0}
+.dash-kpi-icon{width:28px;height:28px;border-radius:8px;background:#F5F3EE;color:#4B5563;display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px}
+.dash-kpi-icon svg{width:15px;height:15px;display:block}
+.dash-kpi-label{font-size:12px;color:#7A746A;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-kpi-value{font-size:clamp(19px,1.62vw,24px);line-height:1.15;font-weight:650;color:#1B1A17;font-variant-numeric:tabular-nums;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-kpi-sub{margin-top:7px;font-size:11.5px;color:#8D877C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px;align-items:stretch}
+.dash-rank-card{padding:16px 15px 12px;display:flex;flex-direction:column}
+.dash-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.dash-card-head h3{margin:0;font-size:14px;font-weight:650;color:#201F1C;line-height:1.3}
+.dash-card-head p{margin:4px 0 0;font-size:11.5px;color:#938C80}
+.dash-card-tag{font-size:9.5px;letter-spacing:.08em;color:#9B9487;background:#F7F5F0;border:1px solid #ECE8DE;border-radius:999px;padding:3px 7px;font-weight:650;white-space:nowrap}
+.dash-podium{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr) minmax(0,1fr);gap:4px;align-items:end;padding:10px 0 8px;border-bottom:1px solid #F2F0EA;margin-bottom:4px}
+.dash-podium-item{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:0 2px 2px}
+.dash-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#F8F6F1;border:2px solid #E6E0D5;margin-bottom:7px;transition:transform .18s}
+.dash-podium-item:hover .dash-avatar{transform:translateY(-2px)}
+.dash-avatar span{font-size:16px;font-weight:700;color:#7A7366;line-height:1}
+.rank-1 .dash-avatar{width:54px;height:54px;background:#FFFBF0;border-color:#D7B45B;box-shadow:0 0 0 4px rgba(215,180,91,.14)}
+.rank-1 .dash-avatar span{color:#A07616;font-size:18px}
+.rank-2 .dash-avatar{background:#F7F8FA;border-color:#AEB7C4;box-shadow:0 0 0 3px rgba(174,183,196,.14)}
+.rank-2 .dash-avatar span{color:#5A6473}
+.rank-3 .dash-avatar{background:#FBF5EF;border-color:#C9946E;box-shadow:0 0 0 3px rgba(201,148,110,.13)}
+.rank-3 .dash-avatar span{color:#9A613C}
+.dash-podium-name{font-size:12px;color:#2A2926;font-weight:600;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-podium-amount{font-size:11.5px;color:#7B756B;margin-top:3px;font-variant-numeric:tabular-nums;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-1 .dash-podium-amount{color:#88651D;font-weight:650;font-size:12px}
+.dash-rank-list{display:flex;flex-direction:column}
+.dash-rank-row{display:flex;align-items:center;gap:8px;padding:6px 1px;font-size:12px;border-bottom:1px dashed #F3F1EB;min-width:0}
+.dash-rank-row:last-child{border-bottom:0}
+.dash-rank-no{width:18px;height:18px;border-radius:5px;background:#F6F4EF;color:#8B8579;font-size:10.5px;display:inline-flex;align-items:center;justify-content:center;font-weight:650;flex:0 0 18px}
+.dash-rank-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#383631}
+.dash-rank-amt{font-variant-numeric:tabular-nums;color:#6B665C;white-space:nowrap;font-size:11.5px}
+.dash-rank-empty{font-size:12px;color:#9A9488;padding:30px 0;text-align:center}
+.dash-chart-card{padding:16px 18px 12px}
+.dash-chart-wrap{overflow:hidden}
+.dash-chart-wrap svg{display:block;width:100%;height:auto;max-height:300px}
+.dash-chart-group rect{transition:opacity .12s}
+.dash-chart-group:hover rect{opacity:.84}
+.dash-legend{display:flex;gap:14px;font-size:11.5px;color:#7B756B;align-items:center;padding-top:2px;flex:0 0 auto}
+.dash-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.lg-budget{background:#D8DFE9}
+.lg-amount{background:#3E5F8E}
+.dash-chart-empty{padding:52px 0;text-align:center;color:#9A9488;font-size:12.5px}
+/* 看板骨架屏 / 错误 / 通用加载 */
+.dash-skeleton{pointer-events:none}
+.sk-line{height:10px;border-radius:5px;background:#F1EFEA;background-image:linear-gradient(90deg,#F1EFEA 25%,#F9F8F5 37%,#F1EFEA 63%);background-size:400% 100%;animation:skShimmer 1.4s ease infinite;margin-bottom:9px}
+.sk-line.tall{height:24px;margin:10px 0 12px}
+.sk-line.w30{width:30%}.sk-line.w40{width:40%}.sk-line.w45{width:45%}.sk-line.w55{width:55%}.sk-line.w70{width:70%}.sk-line.w80{width:80%}
+.dash-sk-podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;padding:16px 0 14px}
+.dash-sk-podium i{display:block;width:44px;height:44px;border-radius:50%;background:#F1EFEA}
+.dash-sk-podium i:nth-child(2){width:54px;height:54px}
+.dash-sk-chart{height:220px;border-radius:10px;background:#F1EFEA;background-image:linear-gradient(90deg,#F1EFEA 25%,#F9F8F5 37%,#F1EFEA 63%);background-size:400% 100%;animation:skShimmer 1.4s ease infinite}
+@keyframes skShimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+.dash-loading-note{display:flex;align-items:center;gap:8px;font-size:12px;color:#8C8578;margin:-6px 0 10px}
+.dash-error-card{padding:38px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.dash-error-card b{font-size:14px;color:#1F1E1B}
+.dash-error-card p{margin:0 0 6px;font-size:12px;color:#8B857B}
+.srv-spinner{width:18px;height:18px;border-radius:50%;border:2px solid #D8D2C6;border-top-color:#3E5F8E;display:inline-block;animation:srvSpin .8s linear infinite;flex:0 0 18px}
+.srv-spinner.sm{width:13px;height:13px;border-width:2px;flex:0 0 13px}
+@keyframes srvSpin{to{transform:rotate(360deg)}}
+.srv-loading-card{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #EAE7DF;border-radius:14px;padding:22px 20px;max-width:680px}
+.srv-loading-card b{display:block;font-size:13.5px;color:#1F1E1B;margin-bottom:3px}
+.srv-loading-card span{font-size:12px;color:#8B857B}
+.tbl-loading{display:flex;align-items:center;justify-content:center;gap:9px;padding:30px 10px;color:#7B756B;font-size:12.5px}
+.tbl-loading.error{color:#B42318;gap:12px}
+.server-pager-hint{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:10px 4px 2px;font-size:12px;color:#8B857B}
+.pagination-controls .sub,.card-head .sub{font-size:11.5px;color:#938C80;font-weight:400}
+.ledger-scroll-bar{display:flex;align-items:center;gap:8px;padding:9px 12px 0;font-size:12px;color:#8C8578}
+.ledger-scroll-bar .sp{flex:1}
+.ledger-scroll-bar .btn{padding:4px 10px;height:28px;font-size:12px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:1280px){
+  .dash-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dash-ranks{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:860px){
+  .dash-shell{padding:14px 12px 16px;border-radius:13px}
+  .dash-toolbar h2{font-size:19px}
+  .dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:600px){
+  .dash-kpis{grid-template-columns:1fr}
+  .dash-ranks{grid-template-columns:1fr}
+  .dash-kpi-value{font-size:22px}
+}
+
 </style></head>
 <body class="auth-lock">
 <div class="app">
@@ -1258,7 +1364,7 @@ async function loadProfile() {
    ============================================================ */
 let SYNC_TIMER = null, PUSHED = {}, META_JSON = '', SYNCING = false, LAST_PULL = new Date(0).toISOString(), POLL = null;
 
-function queueSync() { clearTimeout(SYNC_TIMER); SYNC_TIMER = setTimeout(syncNow, 900); }
+function queueSync() { clearTimeout(SYNC_TIMER); const d = (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) ? 180 : 900; SYNC_TIMER = setTimeout(syncNow, d); }
 
 function metaPayload() {
   return {
@@ -1323,6 +1429,7 @@ async function syncNow() {
   SYNCING = true;
   syncPill('', '同步中…');
   const who = { actor_email: emailOf(), actor_name: (AUTH.profile && AUTH.profile.name) || '' };
+  let didWrite = false;
   try {
     const candidates = [], seen = {};
     DB.orders.forEach(o => {
@@ -1369,6 +1476,7 @@ async function syncNow() {
       });
       if (!r.ok) throw new Error('写入采购单失败 HTTP ' + r.status);
       changed.forEach(o => { PUSHED[o.id] = stableOrderJSON(o); });
+      didWrite = true;
       await writeLogs(changeLogs);
     }
     if (gone.length) {
@@ -1380,6 +1488,7 @@ async function syncNow() {
       if (!r.ok) throw new Error('删除采购单失败 HTTP ' + r.status);
       await writeLogs(gone.map(id => Object.assign({ action: 'delete', target_type: 'order', target_id: id, summary: '删除采购单' }, who)));
       gone.forEach(id => { delete PUSHED[id]; });
+      didWrite = true;
     }
     if (isAdmin()) {
       const meta = JSON.stringify(metaPayload());
@@ -1391,10 +1500,14 @@ async function syncNow() {
         });
         if (!r.ok) throw new Error('写入基础信息失败 HTTP ' + r.status);
         META_JSON = meta;
+        didWrite = true;
       }
     }
     DB.settings.cloud.lastSync = new Date().toISOString();
     lsWrite();
+    if (didWrite && typeof refreshServerAfterWrite === 'function') {
+      try { await refreshServerAfterWrite(); } catch (e) {}
+    }
     if (conflicts.length) {
       syncPill('err', conflicts.length + ' 张采购单需核对');
       toast(conflicts.slice(0, 2).join('；') + (conflicts.length > 2 ? ' 等' : ''));
@@ -1508,6 +1621,10 @@ async function loadAll() {
   const mr = await api('/rest/v1/wb_meta?id=eq.main&select=data');
   if (mr.ok) { const rows = await mr.json(); meta = rows[0] && rows[0].data; }
   else if (mr.status === 404) throw new Error('数据库还没建表');
+  if (typeof loadAllServer === 'function') {
+    const serverLoaded = await loadAllServer(meta);
+    if (serverLoaded) return;
+  }
   let rows = await fetchOrders();
   const supplierRows = await fetchSuppliers();
 
@@ -1550,11 +1667,16 @@ async function loadAll() {
     const cloudNames = new Set(supplierRows.map(s => String(s.name || '').toLowerCase()));
     DB.suppliers.filter(s => !cloudNames.has(s.name.toLowerCase())).forEach(s => { pushSupplier(s); });
   }
+  if (typeof resetServerStateForLegacy === 'function') resetServerStateForLegacy();
 }
 
 async function pollChanges() {
   if (!AUTH.user || document.hidden || !canRead()) return;
   if (SYNCING) return;
+  if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof pollServerChanges === 'function') {
+    await pollServerChanges();
+    return;
+  }
   try {
     let supplierTouched = false;
     const supplierRows = await fetchSuppliers();
@@ -1603,7 +1725,7 @@ async function pollChanges() {
     }
   } catch (e) {}
 }
-function startPoll() { clearInterval(POLL); POLL = setInterval(pollChanges, 60000); }
+function startPoll() { clearInterval(POLL); const d = (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) ? 20000 : 60000; POLL = setInterval(pollChanges, d); }
 
 /* ============================================================
    登录 / 注册界面
@@ -2502,7 +2624,7 @@ function navIcon(id, fallback) {
 }
 
 function navHTML() {
-  const n = allWarnings().length;
+  const n = (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) ? (WBSERVER.warnCount || 0) : allWarnings().length;
   const only = isModuleAccount() ? [moduleRouteId('ledger'), moduleRouteId('dash')] : null;
   let html = '', g = '';
   ROUTES.forEach(r => {
@@ -2552,8 +2674,16 @@ function render(preserveOrdersScroll = false) {
   if ((UI.route === 'users' || UI.route === 'logs') && !(window.WBAUTH && (WBAUTH.profile || {}).role === 'admin')) { UI.route = isModuleAccount() ? moduleRouteId('ledger') : 'dashboard'; try { history.replaceState(null, '', '#/' + UI.route); } catch (e) {} }
   document.getElementById('nav').innerHTML = navHTML();
   document.getElementById('tabbar').innerHTML = tabbarHTML();
-  const fn = VIEWS[UI.route] || VIEWS.dashboard;
-  document.getElementById('view').innerHTML = fn();
+  const serverFullPending = typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof needsLegacyFullRoute === 'function'
+    && needsLegacyFullRoute(UI.route) && !WBSERVER.fullLoaded;
+  if (serverFullPending) {
+    if (!WBSERVER.fullLoading && typeof loadLegacyFullOrders === 'function') loadLegacyFullOrders();
+    document.getElementById('view').innerHTML = typeof legacyLoadingHTML === 'function'
+      ? legacyLoadingHTML() : '<div class="card"><div class="card-body">正在加载完整数据…</div></div>';
+  } else {
+    const fn = VIEWS[UI.route] || VIEWS.dashboard;
+    document.getElementById('view').innerHTML = fn();
+  }
   updateSyncPill();
   if (UI.route === 'todo' && typeof updateCalc === 'function') updateCalc();
   if (keepScroll) {
@@ -2820,6 +2950,13 @@ async function keepPagerPosition(key, action) {
 }
 
 function refreshPagedList(key) {
+  if (String(key || '').startsWith('srv-')) {
+    if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof loadServerLedger === 'function') {
+      render(true);
+      loadServerLedger(true, { render: true }).catch(() => {});
+    }
+    return;
+  }
   if (key === 'projects') { updateSearchResults('projects'); return; }
   if (key === 'baseSuppliers') { filterSupplierTablePage(); return; }
   if (key === 'users') return loadUsersTable();
@@ -4926,18 +5063,53 @@ function purchaseScopeOrders(){
 function purchaseRows(){
  return flattenOrders(purchaseScopeOrders()).filter(r=>(!purchaseView.year||r.year===purchaseView.year)&&(!purchaseView.month||r.month===purchaseView.month)&&passQuickFilters(r));
 }
+function purchaseFilters(){
+ const serverMode=typeof WBSERVER!=='undefined'&&WBSERVER.enabled;
+ const rawYears=serverMode?(WBSERVER.years||[]):purchaseScopeOrders().map(o=>yearOf(o.orderDate)).filter(Boolean);
+ const years=[...new Set([CURRENT_YEAR(),...rawYears])].sort().reverse();
+ const months=Array.from({length:12},(_,i)=>(i+1)+'月份');
+ return '<div class="card card-body purchase-filters"><label>年度 <select data-pg-change="year"><option value="">全部</option>'+years.map(y=>'<option value="'+esc(y)+'" '+(purchaseView.year===y?'selected':'')+'>'+esc(y)+'</option>').join('')+'</select></label>'+
+ '<label>月份 <select data-pg-change="month"><option value="">全部</option>'+months.map(m=>'<option value="'+esc(m)+'" '+(purchaseView.month===m?'selected':'')+'>'+esc(m)+'</option>').join('')+'</select></label></div>';
+}
+function ledgerScrollBar(){
+ return '<div class="ledger-scroll-bar"><span>共 '+PURCHASE_EXPORT_COLS.length+' 列，可左右滑动查看</span><span class="sp"></span>'+
+   '<button class="btn sm" data-pg-action="scrollLedger" data-d="-1">← 左移</button>'+
+   '<button class="btn sm" data-pg-action="scrollLedger" data-d="1">右移 →</button></div>';
+}
 function purchaseExport(rows,name){
  if(!rows.length){toast('没有可导出的记录');return}
  exportXLS([{name:'总台账',cols:PURCHASE_EXPORT_COLS,rows:rows.map((r,i)=>PURCHASE_EXPORT_COLS.map(c=>c.k==='_sn'?i+1:r[c.k]??''))}],name+'.xls');
 }
-function purchaseFilters(){
- const years=[...new Set(DB.orders.map(o=>yearOf(o.orderDate)).filter(Boolean))].sort().reverse();
- const months=Array.from({length:12},(_,i)=>(i+1)+'月份');
- return '<div class="card card-body purchase-filters"><label>年度 <select data-pg-change="year"><option value="">全部</option>'+years.map(y=>'<option '+(purchaseView.year===y?'selected':'')+'>'+esc(y)+'</option>').join('')+'</select></label>'+
- '<label>月份 <select data-pg-change="month"><option value="">全部</option>'+months.map(m=>'<option '+(purchaseView.month===m?'selected':'')+'>'+m+'</option>').join('')+'</select></label></div>';
+async function purchaseExportServer(name){
+ try{
+   const base=serverLedgerParams(), batch=1000;
+   const firstParams=Object.assign({},base,{page:1,size:batch});
+   const first=await serverRpc('wb_ledger_page',ledgerRpcBody(firstParams));
+   if(!first||first.error) throw new Error((first&&first.error)||'查询失败');
+   const total=Number(first.total_rows)||0;
+   if(!total){toast('没有可导出的记录');return}
+   let rows=convertServerLedgerRows(first,firstParams,'export-1').rows;
+   const pages=Math.ceil(total/batch);
+   const pageResults=[];
+   for(let start=2;start<=pages;start+=4){
+     const group=[];
+     for(let p=start;p<Math.min(start+4,pages+1);p++){
+       const params=Object.assign({},base,{page:p,size:batch});
+       group.push(serverRpc('wb_ledger_page',ledgerRpcBody(params)).then(res=>({p,params,res})).catch(()=>null));
+     }
+     const done=await Promise.all(group);
+     done.forEach(x=>{if(x&&x.res&&!x.res.error)pageResults.push(x);});
+   }
+   pageResults.sort((a,b)=>a.params.page-b.params.page);
+   pageResults.forEach(x=>{rows=rows.concat(convertServerLedgerRows(x.res,x.params,'export-'+x.params.page).rows);});
+   if(!rows.length){toast('没有可导出的记录');return}
+   exportXLS([{name:'总台账',cols:PURCHASE_EXPORT_COLS,rows:rows.map((r,i)=>PURCHASE_EXPORT_COLS.map(c=>c.k==='_sn'?i+1:r[c.k]??''))}],name+'.xls');
+ }catch(e){toast('导出失败：'+e.message);}
 }
 function purchaseLedgerView(){
- const scope=purchaseScope(),list=purchaseRows(),key=UI.route,pg=listPage(key,list);
+ const scope=purchaseScope(),serverMode=typeof WBSERVER!=='undefined'&&WBSERVER.enabled;
+ if(serverMode) return purchaseLedgerServerView(scope);
+ const list=purchaseRows(),key=UI.route,pg=listPage(key,list);
  const cols=PURCHASE_EXPORT_COLS;
  return '<div class="page-head"><div><h2>'+esc(scope?scope+' · 台账':'总台账')+'</h2></div><div class="sp">'+
  '<button class="btn" data-pg-action="export">导出</button><button class="btn primary" data-act="newOrder">新建采购单</button></div></div>'+
@@ -4946,10 +5118,188 @@ function purchaseLedgerView(){
  '<div class="tbl-wrap"><table class="tbl"><thead><tr>'+cols.map(c=>'<th>'+esc(c.t)+'</th>').join('')+'<th>物料 / 节点</th><th>操作</th></tr></thead><tbody>'+
  pg.rows.map((r,i)=>'<tr>'+cols.map(c=>'<td>'+esc(c.k==='_sn'?pg.start+i+1:c.p&&r[c.k]!==''?Math.round(num(r[c.k])*10000)/100+'%':c.n&&r[c.k]!==''?num(r[c.k]).toFixed(2):r[c.k]??'')+'</td>').join('')+
  '<td>'+r.itemIndex+' / '+r.nodeIndex+'</td><td><button class="btn sm" data-act="editOrder" data-id="'+esc(r.orderId)+'">编辑</button></td></tr>').join('')+
- (!pg.rows.length?'<tr><td colspan="'+(cols.length+2)+'">暂无记录</td></tr>':'')+'</tbody></table></div>'+listPager(key,pg)+'</div>';
+ (!pg.rows.length?'<tr><td colspan="'+(cols.length+2)+'">暂无记录</td></tr>':'')+'</tbody></table></div>'+ledgerScrollBar()+listPager(key,pg)+'</div>';
+}
+function purchaseLedgerServerView(scope){
+ const key='srv-'+UI.route;
+ const state=listPaging[key]||(listPaging[key]={page:1,size:10});
+ const params=serverLedgerParams(),qkey=serverLedgerKey(params);
+ const cache=WBSERVER.ledger&&WBSERVER.ledger.key===qkey?WBSERVER.ledger:null;
+ const errored=WBSERVER.ledgerError===qkey;
+ if(!cache&&!errored&&(!WBSERVER.ledgerInflight||WBSERVER.ledgerInflight.key!==qkey)){
+   setTimeout(()=>{loadServerLedger(false,{render:true}).catch(()=>{});},0);
+ }
+ const cols=PURCHASE_EXPORT_COLS;
+ const pg=cache?{rows:cache.rows,total:cache.total,pages:cache.pages,page:cache.page,start:cache.start,size:cache.size}
+   :{rows:[],total:0,pages:1,page:state.page,start:(state.page-1)*state.size,size:state.size};
+ const scopedModule=scope&&!isAdmin();
+ let bodyHTML='';
+ if(!cache){
+   const colspan=cols.length+2;
+   bodyHTML=errored
+     ?'<tr><td colspan="'+colspan+'"><div class="tbl-loading error"><span>加载台账失败，请检查网络后重试。</span><button class="btn sm" data-pg-action="retryLedger">重新加载</button></div></td></tr>'
+     :serverLoadingRow(colspan,'正在加载当前页…');
+ } else if(!cache.rows.length){
+   bodyHTML='<tr><td colspan="'+(cols.length+2)+'"><div class="empty">暂无符合条件的记录</div></td></tr>';
+ } else {
+   bodyHTML=cache.rows.map((r,i)=>'<tr>'+cols.map(c=>'<td>'+esc(c.k==='_sn'?pg.start+i+1:c.p&&r[c.k]!==''?Math.round(num(r[c.k])*10000)/100+'%':c.n&&r[c.k]!==''?num(r[c.k]).toFixed(2):r[c.k]??'')+'</td>').join('')+
+     '<td>'+r.itemIndex+' / '+r.nodeIndex+'</td><td><button class="btn sm" data-act="editOrder" data-id="'+esc(r.orderId)+'">编辑</button></td></tr>').join('');
+ }
+ const summaryText=cache?(cache.total+' 条节点 · '+cache.totalOrders+' 张采购单'):(errored?'台账加载失败':'正在加载台账…');
+ return '<div class="page-head"><div><h2>'+esc(scope?scope+' · 台账':'总台账')+'</h2></div><div class="sp">'+
+   '<button class="btn" data-pg-action="export">导出</button><button class="btn primary" data-act="newOrder">新建采购单</button></div></div>'+
+   (scopedModule?'':purchaseFilters())+quickFilterHTML()+
+   '<div class="card"><div class="card-head"><h3>'+summaryText+'</h3><span class="sub">服务端分页 · 按申请日期倒序</span></div>'+
+   '<div class="tbl-wrap"><table class="tbl"><thead><tr>'+cols.map(c=>'<th>'+esc(c.t)+'</th>').join('')+'<th>物料 / 节点</th><th>操作</th></tr></thead><tbody>'+bodyHTML+'</tbody></table></div>'+ledgerScrollBar()+
+   (cache?listPager(key,pg):'<div class="server-pager-hint"><span class="srv-spinner sm"></span>'+(errored?'加载失败':'正在计算分页…')+'</div>')+'</div>';
+}
+function dashMoneyCompact(v){
+ const n=num(v),neg=n<0,a=Math.abs(n);
+ if(a>=1e8)return (neg?'-':'')+'¥'+(a/1e8).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+' 亿';
+ if(a>=1e4)return (neg?'-':'')+'¥'+(a/1e4).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1})+' 万';
+ return (neg?'-':'')+'¥'+Math.round(a).toLocaleString('zh-CN');
+}
+function dashMoneyExact(v){return '¥'+num(v).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function dashAxisValue(v){const a=Math.abs(num(v));if(a>=1e8)return (num(v)/1e8).toFixed(1).replace(/\.0$/,'')+'亿';if(a>=1e4)return (num(v)/1e4).toFixed(0)+'万';return Math.round(num(v)).toLocaleString('zh-CN');}
+function dashIcon(name){
+ const paths={
+  doc:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h5M9.5 16h5"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+  wallet:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2"/><path d="M3 10h18"/>',
+  check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/><path d="M3 12h18"/>',
+  trend:'<path d="M4 17l6-6 4 4 6-8"/><path d="M15 7h5v5"/>'
+ };
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.doc)+'</svg>';
+}
+function dashToolbar(scope,moduleOnly,y){
+ const serverMode=typeof WBSERVER!=='undefined'&&WBSERVER.enabled;
+ const rawYears=serverMode?(WBSERVER.years||[]):[...new Set(purchaseScopeOrders().map(o=>yearOf(o.orderDate)).filter(Boolean))];
+ const years=[...new Set([CURRENT_YEAR(),...rawYears])].sort().reverse();
+ const scopeText=scope?scope:(moduleOnly?moduleOf():'全部模块');
+ let chips='';
+ if(moduleOnly){
+   chips='<span class="dash-chip on">'+esc(CURRENT_YEAR())+' 年度</span>';
+ }else{
+   chips='<button type="button" class="dash-chip'+(!y?' on':'')+'" data-pg-action="dashYear" data-v="">全部年度</button>'+
+     years.map(v=>'<button type="button" class="dash-chip'+(y===v?' on':'')+'" data-pg-action="dashYear" data-v="'+esc(v)+'">'+esc(v)+' 年度</button>').join('');
+ }
+ return '<div class="dash-toolbar">'+
+   '<div class="dash-toolbar-title"><div class="dash-eyebrow">采购数据总览</div><h2>采购概览</h2>'+
+   '<div class="dash-scope-line"><span class="dash-scope-dot"></span>'+esc(scopeText)+'<span class="dash-sep">/</span>'+esc(moduleOnly?CURRENT_YEAR()+' 年度':(y?y+' 年度':'全部年度'))+'</div></div>'+
+   '<div class="dash-filters"><span class="dash-filter-label">统计年度</span><div class="dash-chips">'+chips+'</div></div></div>';
+}
+function dashKpiCard(c){
+ return '<div class="dash-card dash-kpi"><div class="dash-kpi-top"><span class="dash-kpi-icon">'+dashIcon(c.icon)+'</span><span class="dash-kpi-label">'+esc(c.label)+'</span></div>'+
+   '<div class="dash-kpi-value" title="'+esc(c.title||c.main)+'">'+esc(c.main)+'</div>'+
+   '<div class="dash-kpi-sub">'+esc(c.sub)+'</div></div>';
+}
+function dashRankCard(title,subtitle,list){
+ const items=Array.isArray(list)?list.slice(0,10):[];
+ let podium='',rest='';
+ if(items.length){
+   const slot=idx=>{
+     const it=items[idx];
+     if(!it)return '<div class="dash-podium-item is-empty"></div>';
+     const rank=idx+1;
+     return '<div class="dash-podium-item rank-'+rank+'">'+
+       '<div class="dash-avatar"><span>'+rank+'</span></div>'+
+       '<div class="dash-podium-name" title="'+esc(it.name)+'">'+esc(it.name)+'</div>'+
+       '<div class="dash-podium-amount" title="'+esc(money(it.amount))+'">'+esc(dashMoneyCompact(it.amount))+'</div></div>';
+   };
+   podium='<div class="dash-podium">'+slot(1)+slot(0)+slot(2)+'</div>';
+   const others=items.slice(3);
+   if(others.length){
+     rest='<div class="dash-rank-list">'+others.map((it,i)=>'<div class="dash-rank-row">'+
+       '<span class="dash-rank-no">'+(i+4)+'</span><span class="dash-rank-name" title="'+esc(it.name)+'">'+esc(it.name)+'</span>'+
+       '<span class="dash-rank-amt" title="'+esc(money(it.amount))+'">'+esc(dashMoneyCompact(it.amount))+'</span></div>').join('')+'</div>';
+   }
+ }else{
+   rest='<div class="dash-rank-empty">暂无数据</div>';
+ }
+ return '<section class="dash-card dash-rank-card"><div class="dash-card-head"><div><h3>'+esc(title)+'</h3><p>'+esc(subtitle)+'</p></div><span class="dash-card-tag">TOP 10</span></div>'+podium+rest+'</section>';
+}
+function dashMonthlyChart(months){
+ const list=Array.isArray(months)&&months.length===12?months:Array.from({length:12},(_,i)=>({month:i+1,budget:0,amount:0}));
+ const max=Math.max(...list.flatMap(m=>[num(m.budget),num(m.amount)]),0);
+ const sumB=list.reduce((s,m)=>s+num(m.budget),0),sumA=list.reduce((s,m)=>s+num(m.amount),0);
+ let svg='';
+ if(!max){
+   svg='<div class="dash-chart-empty">本年度暂无月度金额数据</div>';
+ }else{
+   const W=1040,H=250,padL=56,padR=14,padT=14,padB=30,plotW=W-padL-padR,plotH=H-padT-padB,baseY=padT+plotH;
+   let grid='';
+   for(let i=0;i<=4;i++){
+     const y=padT+plotH*(1-i/4),v=max*i/4;
+     grid+='<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'" stroke="#ECEEF0" stroke-width="1"/>'+
+       '<text x="'+(padL-9)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end" font-size="10" fill="#98A2B3">'+esc(dashAxisValue(v))+'</text>';
+   }
+   const groupW=plotW/12,bw=Math.min(13,groupW*0.23),gap=3;
+   let bars='';
+   list.forEach((m,i)=>{
+     const cx=padL+groupW*(i+0.5),b=num(m.budget),a=num(m.amount);
+     const hb=plotH*Math.min(1,b/max),ha=plotH*Math.min(1,a/max);
+     const x1=cx-bw-gap/2,x2=cx+gap/2;
+     bars+='<g class="dash-chart-group"><title>'+esc((m.month||i+1)+'月 · 预算 '+money(b)+' · 节点金额 '+money(a))+'</title>'+
+       '<rect x="'+(padL+groupW*i+1).toFixed(1)+'" y="'+padT+'" width="'+(groupW-2).toFixed(1)+'" height="'+plotH+'" fill="transparent"/>'+
+       '<rect x="'+x1.toFixed(1)+'" y="'+(baseY-hb).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,hb).toFixed(1)+'" rx="3" fill="#D8DFE9"/>'+
+       '<rect x="'+x2.toFixed(1)+'" y="'+(baseY-ha).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,ha).toFixed(1)+'" rx="3" fill="#3E5F8E"/>'+
+       '<text x="'+cx.toFixed(1)+'" y="'+(H-9)+'" text-anchor="middle" font-size="10.5" fill="#8B94A3">'+(m.month||i+1)+'月</text></g>';
+   });
+   svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="月度预算与节点金额柱状图">'+grid+bars+'</svg>';
+ }
+ return '<section class="dash-card dash-chart-card"><div class="dash-card-head"><div><h3>月度预算与采购金额</h3><p>全年预算 '+esc(money(sumB))+' · 节点金额 '+esc(money(sumA))+'</p></div>'+
+   '<div class="dash-legend"><span><i class="lg-budget"></i>预算</span><span><i class="lg-amount"></i>节点金额</span></div></div>'+
+   '<div class="dash-chart-wrap">'+svg+'</div></section>';
+}
+function renderPurchaseDashboard(summary,scope,moduleOnly,y){
+ const k=(summary&&summary.kpis)||{},ranks=(summary&&summary.ranks)||{},months=(summary&&summary.months)||[];
+ const totalOrders=num(k.orders_total),done=num(k.orders_done),open=num(k.orders_open!=null?k.orders_open:totalOrders-done);
+ const accepted=num(k.accepted_orders),items=num(k.items_count),projects=num(k.project_count);
+ const budget=num(k.budget_total),total=num(k.total_amount),out=num(k.out_amount),savings=num(k.savings!=null?k.savings:budget-total);
+ const acceptRate=totalOrders>0?accepted/totalOrders*100:0,useRate=budget>0?total/budget*100:0,outRate=total>0?out/total*100:0;
+ const cards=[
+  {icon:'doc',label:'采购申请单',main:totalOrders.toLocaleString('zh-CN'),sub:'已完成 '+done.toLocaleString('zh-CN')+' · 未完成 '+open.toLocaleString('zh-CN')},
+  {icon:'layers',label:'采购明细数',main:items.toLocaleString('zh-CN'),sub:'涉及项目 '+projects.toLocaleString('zh-CN')+' 个'},
+  {icon:'wallet',label:'整体预算',main:dashMoneyCompact(budget),sub:dashMoneyExact(budget),title:dashMoneyExact(budget)},
+  {icon:'check',label:'已验收采购单',main:accepted.toLocaleString('zh-CN'),sub:'验收率 '+acceptRate.toFixed(1)+'%'},
+  {icon:'briefcase',label:'委外费用',main:dashMoneyCompact(out),sub:'占节点金额 '+outRate.toFixed(1)+'%',title:dashMoneyExact(out)},
+  {icon:'trend',label:'年度节约金额',main:dashMoneyCompact(savings),sub:'预算使用率 '+useRate.toFixed(1)+'%',title:dashMoneyExact(savings)}
+ ];
+ return '<div class="dash-shell">'+dashToolbar(scope,moduleOnly,y)+
+   '<div class="dash-kpis">'+cards.map(dashKpiCard).join('')+'</div>'+
+   '<div class="dash-ranks">'+
+     dashRankCard('前十供应商','按节点金额汇总',ranks.supplier)+
+     dashRankCard('采购院别排行','按申请部门汇总',ranks.dept)+
+     dashRankCard('网购排行','采购方式含网购',ranks.online)+
+     dashRankCard('采购类别排行','按物料类别汇总',ranks.category)+
+   '</div>'+dashMonthlyChart(months)+'</div>';
+}
+function purchaseDashboardSkeleton(scope,moduleOnly,y,errorMsg){
+ const toolbar=dashToolbar(scope,moduleOnly,y);
+ if(errorMsg){
+   return '<div class="dash-shell">'+toolbar+'<div class="dash-card dash-error-card"><b>看板汇总加载失败</b><p>'+esc(errorMsg)+'</p><button class="btn primary" data-pg-action="retrySummary">重新加载</button></div></div>';
+ }
+ const kpi=Array.from({length:6}).map(()=>'<div class="dash-card dash-kpi dash-skeleton"><div class="sk-line w40"></div><div class="sk-line w70 tall"></div><div class="sk-line w55"></div></div>').join('');
+ const rank=Array.from({length:4}).map(()=>'<div class="dash-card dash-rank-card dash-skeleton"><div class="sk-line w45"></div><div class="dash-sk-podium"><i></i><i></i><i></i></div><div class="sk-line w80"></div><div class="sk-line w70"></div></div>').join('');
+ return '<div class="dash-shell">'+toolbar+'<div class="dash-loading-note"><span class="srv-spinner sm"></span>正在汇总数据…</div>'+
+   '<div class="dash-kpis">'+kpi+'</div><div class="dash-ranks">'+rank+'</div>'+
+   '<div class="dash-card dash-chart-card dash-skeleton"><div class="sk-line w30"></div><div class="dash-sk-chart"></div></div></div>';
 }
 function purchaseDashboard(){
  const scope=purchaseScope(),moduleOnly=!isAdmin(),y=moduleOnly?CURRENT_YEAR():purchaseView.dashYear;
+ const serverMode=typeof WBSERVER!=='undefined'&&WBSERVER.enabled;
+ if(serverMode){
+   const params=serverSummaryParams(),key=serverSummaryKey(params);
+   if(!WBSERVER.summary||WBSERVER.summaryKey!==key){
+     if(WBSERVER.summaryError===key)return purchaseDashboardSkeleton(scope,moduleOnly,y,'请检查网络连接后重试');
+     if(!WBSERVER.summaryInflight||WBSERVER.summaryInflight.key!==key){
+       setTimeout(()=>{loadServerSummary(false,{render:true}).catch(()=>{});},0);
+     }
+     return purchaseDashboardSkeleton(scope,moduleOnly,y);
+   }
+   return renderPurchaseDashboard(WBSERVER.summary,scope,moduleOnly,y);
+ }
  const all=purchaseScopeOrders().filter(o=>!y||yearOf(o.orderDate)===y);
  const rs=flattenOrders(all),items=purchaseItemRows(all),budgetMap=new Map();
  items.forEach(r=>{const k=r.projectCode||r.orderId+'|'+r.itemId;if(!budgetMap.has(k))budgetMap.set(k,num(r.budget))});
@@ -4957,23 +5307,17 @@ function purchaseDashboard(){
  const done=all.filter(o=>o.fulfillStatus==='结束'||o.fulfillStatus==='终止').length;
  const accepted=new Set(items.filter(r=>r.actAccept).map(r=>r.orderId)).size;
  const out=rs.filter(r=>['外包','租人'].includes(r.category)).reduce((s,r)=>s+num(r.nodeAmount),0);
- const card=(t,v)=>'<div class="card kpi"><div class="card-body"><span>'+esc(t)+'</span><h2>'+esc(v)+'</h2></div></div>';
- const rank=(title,key,rows=rs)=>{
-   const m=new Map();rows.forEach(r=>{const k=r[key]||'未填写';m.set(k,(m.get(k)||0)+num(r.nodeAmount))});
-   return '<div class="card"><div class="card-head"><h3>'+title+'</h3></div><div class="card-body">'+
-   ([...m].length?[...m].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>'<div class="purchase-rank"><span>'+esc(k)+'</span><b>'+money(v)+'</b></div>').join(''):'<div class="empty">暂无数据</div>')+'</div></div>';
- };
- const years=[...new Set(purchaseScopeOrders().map(o=>yearOf(o.orderDate)).filter(Boolean))].sort().reverse();
+ const agg=(rows,key)=>{const m=new Map();rows.forEach(r=>{const k=r[key]||'未填写';m.set(k,(m.get(k)||0)+num(r.nodeAmount))});return [...m].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'zh-CN')).slice(0,10).map(([name,amount])=>({name,amount}))};
+ const budgetMonthMap=new Map();
+ rs.forEach(r=>{const k=r.projectCode||r.orderId+'|'+r.itemId,b=num(r.budget),mo=parseInt(r.month,10)||0,cur=budgetMonthMap.get(k);if(!cur||b>cur.budget||(b===cur.budget&&mo&&mo<cur.month))budgetMonthMap.set(k,{budget:b,month:mo});});
  const months=Array.from({length:12},(_,i)=>{
-   const sub=rs.filter(r=>r.month===(i+1)+'月份'),m=new Map();
-   sub.forEach(r=>{const k=r.projectCode||r.orderId+'|'+r.itemId;if(!m.has(k))m.set(k,num(r.budget))});
-   return '<div class="purchase-rank"><span>'+(i+1)+'月</span><b>'+money([...m.values()].reduce((a,b)=>a+b,0))+' / '+money(sub.reduce((s,r)=>s+num(r.nodeAmount),0))+'</b></div>';
- }).join('');
- const yearCtl=moduleOnly?'<span class="pill p-blue">'+esc(CURRENT_YEAR())+' 年度</span>':'<select data-pg-change="dashYear"><option value="">全部年份</option>'+[...new Set([CURRENT_YEAR(),...years])].sort().reverse().map(v=>'<option '+(y===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>';
- return '<div class="page-head"><div><h2>'+esc(scope?scope+' · 采购概览':'采购概览')+'</h2></div>'+yearCtl+'</div>'+
- '<div class="grid g3">'+card('项目总数',new Set(items.map(r=>r.projectCode).filter(Boolean)).size)+card('采购申请单 / 已完成 / 未完成',all.length+' / '+done+' / '+(all.length-done))+card('采购明细数',items.length)+card('整体预算',money(budget))+card('委外费用',money(out))+card('年度节约金额',money(budget-total))+card('已验收采购单',accepted)+'</div>'+
- '<div class="purchase-ranks">'+rank('前十供应商','supplier')+rank('采购院别排行 · 按申请部门','dept')+rank('网购排行','supplier',rs.filter(r=>/网购/.test(r.procType||'')))+rank('采购类别排行','category')+'</div>'+
- '<div class="card"><div class="card-head"><h3>按月预算 / 节点金额</h3></div><div class="card-body">'+months+'</div></div>';
+   const sub=rs.filter(r=>r.month===(i+1)+'月份');
+   let mb=0;budgetMonthMap.forEach(v=>{if(v.month===i+1)mb+=v.budget;});
+   return {month:i+1,budget:mb,amount:sub.reduce((s,r)=>s+num(r.nodeAmount),0)};
+ });
+ const summary={kpis:{project_count:new Set(items.map(r=>r.projectCode).filter(Boolean)).size,orders_total:all.length,orders_done:done,orders_open:all.length-done,items_count:items.length,budget_total:budget,total_amount:total,out_amount:out,savings:budget-total,accepted_orders:accepted},
+   ranks:{supplier:agg(rs,'supplier'),dept:agg(rs,'dept'),online:agg(rs.filter(r=>/网购/.test(r.procType||'')),'supplier'),category:agg(rs,'category')},months};
+ return renderPurchaseDashboard(summary,scope,moduleOnly,y);
 }
 function purchaseAcceptanceRows(todayOnly){
  return purchaseItemRows(DB.orders).filter(r=>todayOnly?String(r.acceptanceCompletedAt||'').slice(0,10)===today():r.makeAcceptance!=='是');
@@ -4997,8 +5341,11 @@ function purchaseBulk(){
  '<div class="modal-foot"><button class="btn primary" data-pg-action="applyBulk">确认修改</button></div>');
 }
 function openOrderForm(id,preset){
- const source=preset||(id?DB.orders.find(o=>o.id===id):null);
- if(id&&!source)return;
+ let source=preset||(id?DB.orders.find(o=>o.id===id):null);
+ if(id&&!source){
+   if(typeof fetchOrderAndOpen==='function')fetchOrderAndOpen(id);
+   return;
+ }
  const admin=isAdmin(),myMod=moduleOf();
  if(!admin&&!myMod){toast('当前账号未分配业务模块');return}
  if(id&&!admin&&(source.businessModule!==myMod||yearOf(source.orderDate)!==CURRENT_YEAR())){toast('只能编辑所属模块本年度的采购单');return}
@@ -5046,11 +5393,23 @@ function savePurchaseGrid(d){
  if(duplicate){toast('采购申请单编号已存在');return}
  const idx=DB.orders.findIndex(o=>o.id===data.id),old=idx>=0?DB.orders[idx]:null;
  if(!admin&&old&&(old.businessModule!==myMod||yearOf(old.orderDate)!==CURRENT_YEAR())){toast('只能修改所属模块本年度的采购单');return}
- data.items.forEach(it=>{const prior=old?.items.find(x=>x.id===it.id);if(it.makeAcceptance==='是'&&prior?.makeAcceptance!=='是')it.acceptanceCompletedAt=new Date().toISOString()});
  const normalized=mkOrder(data);
- if(idx<0)DB.orders.push(normalized);else DB.orders[idx]=normalized;
- normalized.items.forEach(it=>{if(it.supplier)ensureSupplier(it.supplier,true)});
- save();closeModal();toast('采购单已保存，台账已更新');
+ const commit=()=>{
+   const idxNow=DB.orders.findIndex(o=>o.id===normalized.id),oldNow=idxNow>=0?DB.orders[idxNow]:null;
+   normalized.items.forEach(it=>{const prior=oldNow?.items.find(x=>x.id===it.id);if(it.makeAcceptance==='是'&&prior?.makeAcceptance!=='是'&&!it.acceptanceCompletedAt)it.acceptanceCompletedAt=new Date().toISOString()});
+   if(idxNow<0)DB.orders.push(normalized);else DB.orders[idxNow]=normalized;
+   normalized.items.forEach(it=>{if(it.supplier)ensureSupplier(it.supplier,true)});
+   save();closeModal();toast('采购单已保存，台账已更新');
+ };
+ if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled){
+   const checkUrl='/rest/v1/wb_orders?select=id&deleted=eq.false&data->>reqNo=eq.'+encodeURIComponent(String(normalized.reqNo).trim())+'&limit=3';
+   api(checkUrl).then(r=>{if(!r.ok)throw new Error('核对采购申请单编号失败 HTTP '+r.status);return r.json();}).then(rows=>{
+     if(rows.some(x=>x.id!==normalized.id)){toast('采购申请单编号已存在');return;}
+     commit();
+   }).catch(e=>toast('保存失败：'+e.message));
+   return;
+ }
+ commit();
 }
 const orderRoute=ROUTES.find(r=>r.id==='orders');
 if(orderRoute)orderRoute.name='总台账';
@@ -5065,15 +5424,46 @@ PURCHASE_MODULES.forEach((m,i)=>{VIEWS['purchaseModule'+i]=purchaseLedgerView;VI
 VIEWS.acceptance=()=>purchaseAcceptanceView(false);VIEWS.purchaseToday=()=>purchaseAcceptanceView(true);
 document.addEventListener('change',e=>{
  const el=e.target;
- if(el.dataset.pgChange){purchaseView[el.dataset.pgChange]=el.value;UI.page=1;Object.values(listPaging).forEach(x=>x.page=1);render(true)}
+ if(el.dataset.pgChange){
+   purchaseView[el.dataset.pgChange]=el.value;UI.page=1;Object.values(listPaging).forEach(x=>x.page=1);render(true);
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled){
+     if(el.dataset.pgChange==='dashYear')loadServerSummary(false,{render:true}).catch(()=>{});
+     else loadServerLedger(false,{render:true}).catch(()=>{});
+   }
+ }
  if(el.dataset.pgCheck){el.checked?purchaseView.selected.add(el.dataset.pgCheck):purchaseView.selected.delete(el.dataset.pgCheck)}
 });
 document.addEventListener('click',e=>{
  const nav=e.target.closest('[data-act="nav"]');
- if(nav){purchaseView.selected.clear();purchaseView.year='';purchaseView.month=''}
+ if(nav){purchaseView.selected.clear();purchaseView.year='';purchaseView.month='';Object.keys(listPaging).forEach(k=>{if(k.indexOf('srv-')===0)listPaging[k].page=1;});}
  const b=e.target.closest('[data-pg-action]');if(!b)return;
  const act=b.dataset.pgAction;
- if(act==='export')purchaseExport(purchaseRows(),'采购台账');
+ if(act==='scrollLedger'){
+   const card=b.closest('.card'),wrap=card?card.querySelector('.tbl-wrap'):document.querySelector('.tbl-wrap');
+   if(wrap)wrap.scrollLeft+=(Number(b.dataset.d)||1)*Math.max(300,wrap.clientWidth*0.55);
+   return;
+ }
+ if(act==='dashYear'){
+   purchaseView.dashYear=b.dataset.v||'';render(true);
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled)loadServerSummary(false,{render:true}).catch(()=>{});
+   return;
+ }
+ if(act==='retrySummary'){
+   if(typeof WBSERVER!=='undefined')WBSERVER.summaryError='';
+   render(true);
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled)loadServerSummary(true,{render:true}).catch(()=>{});
+   return;
+ }
+ if(act==='retryLedger'){
+   if(typeof WBSERVER!=='undefined')WBSERVER.ledgerError='';
+   render(true);
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled)loadServerLedger(true,{render:true}).catch(()=>{});
+   return;
+ }
+ if(act==='export'){
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled)purchaseExportServer('采购台账');
+   else purchaseExport(purchaseRows(),'采购台账');
+ }
  if(act==='acceptExport'){
    const rows=purchaseAcceptanceRows(UI.route==='purchaseToday');
    const available=new Set(rows.map(r=>r.orderId+'|'+r.itemId));
@@ -5097,6 +5487,532 @@ document.addEventListener('click',e=>{
  }
 });
 
+/* ============================================================
+   服务端数据层：服务端分页 / 服务端汇总 / 增量同步
+   目标：万级单据下首屏只取汇总 + 当前页，不再全量下载
+   ============================================================ */
+const WBSERVER = {
+  enabled: false,
+  userKey: '',
+  years: [],
+  summary: null,
+  summaryKey: '',
+  summaryError: '',
+  summaryInflight: null,
+  ledger: null,
+  ledgerKey: '',
+  ledgerError: '',
+  ledgerInflight: null,
+  warn: null,
+  warnCount: 0,
+  pageIds: new Set(),
+  fullLoaded: false,
+  fullLoading: false
+};
+
+const WB_FAST_ROUTES = ['dashboard', 'orders', 'users', 'logs'];
+
+function isServerFastRoute(route) {
+  const r = route || UI.route;
+  return WB_FAST_ROUTES.indexOf(r) >= 0 || /^purchase(?:Module|Dashboard)\d$/.test(r);
+}
+function needsLegacyFullRoute(route) {
+  return !isServerFastRoute(route);
+}
+function serverRouteUsesLedger() {
+  return UI.route === 'orders' || /^purchaseModule\d$/.test(UI.route);
+}
+function serverRouteUsesDashboard() {
+  return UI.route === 'dashboard' || /^purchaseDashboard\d$/.test(UI.route);
+}
+
+async function serverRpc(name, body) {
+  const r = await api('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify(body || {}) });
+  if (!r.ok) {
+    const text = await r.text();
+    const e = new Error(name + ' HTTP ' + r.status + ' ' + text.slice(0, 160));
+    e.code = r.status; e.body = text;
+    throw e;
+  }
+  return await r.json();
+}
+
+function serverLedgerParams() {
+  const scope = purchaseScope();
+  const moduleOnly = !isAdmin();
+  const key = 'srv-' + UI.route;
+  const state = listPaging[key] || (listPaging[key] = { page: 1, size: 10 });
+  const page = Math.max(1, parseInt(state.page, 10) || 1);
+  const size = [10, 20, 50, 100].indexOf(Number(state.size)) >= 0 ? Number(state.size) : 10;
+  const month = purchaseView.month ? parseInt(purchaseView.month, 10) || null : null;
+  const quick = Array.isArray(UI.quickApplied) ? UI.quickApplied.filter(f => f && f.key && f.key !== 'all' && String(f.value || '').trim()) : [];
+  return {
+    module: moduleOnly ? moduleOf() : (scope || null),
+    year: moduleOnly ? CURRENT_YEAR() : (purchaseView.year || null),
+    month: month,
+    search: UI.ledgerSearch ? String(UI.ledgerSearch).trim() || null : null,
+    quick: quick,
+    page: page,
+    size: size
+  };
+}
+function serverLedgerKey(p) {
+  return JSON.stringify([p.module || '', p.year || '', p.month || '', p.search || '', p.quick || [], p.page, p.size]);
+}
+function ledgerRpcBody(p) {
+  return {
+    p_year: p.year || null,
+    p_month: p.month || null,
+    p_module: p.module || null,
+    p_search: p.search || null,
+    p_quick: p.quick || [],
+    p_limit: p.size,
+    p_offset: (p.page - 1) * p.size
+  };
+}
+
+function serverSummaryParams() {
+  const moduleOnly = !isAdmin();
+  const scope = purchaseScope();
+  const y = moduleOnly ? CURRENT_YEAR() : (purchaseView.dashYear || '');
+  return { p_year: y || null, p_module: moduleOnly ? moduleOf() : (scope || null) };
+}
+function serverSummaryKey(p) {
+  return (p.p_module || '') + '|' + (p.p_year || '');
+}
+
+function convertServerLedgerRows(res, params, key) {
+  const orderMap = new Map();
+  (res.orders || []).forEach(rw => {
+    if (!rw || !rw.id) return;
+    orderMap.set(rw.id, mkOrder(Object.assign({}, rw.data || {}, { id: rw.id })));
+  });
+  const rowMap = new Map();
+  orderMap.forEach(o => {
+    orderItems(o).forEach((it, i) => {
+      const nodes = Array.isArray(it.nodes) && it.nodes.length ? it.nodes : [it];
+      nodes.forEach((nd, j) => {
+        const r = rowCalc(Object.assign({}, o, it, nd, {
+          id: o.id, orderId: o.id, itemId: it.id, nodeId: nd.id,
+          itemIndex: i + 1, nodeIndex: j + 1, orderRef: o
+        }));
+        r.month = monthLabel(o.orderDate);
+        r.year = yearOf(o.orderDate) || '待归类';
+        r.folderName = folderNameFor(o, it, nd);
+        rowMap.set(o.id + '|' + it.id + '|' + nd.id, r);
+      });
+    });
+  });
+  const rows = [];
+  (res.rows || []).forEach(rd => {
+    let r = rowMap.get(rd.orderId + '|' + rd.itemId + '|' + rd.nodeId);
+    if (!r) {
+      const o = orderMap.get(rd.orderId);
+      if (!o) return;
+      const items = orderItems(o);
+      const it = items[(rd.itemIndex || 1) - 1] || items[0];
+      const nodes = Array.isArray(it.nodes) && it.nodes.length ? it.nodes : [it];
+      const nd = nodes[(rd.nodeIndex || 1) - 1] || it;
+      r = rowCalc(Object.assign({}, o, it, nd, {
+        id: o.id, orderId: o.id, itemId: it.id, nodeId: nd.id,
+        itemIndex: rd.itemIndex || 1, nodeIndex: rd.nodeIndex || 1, orderRef: o
+      }));
+      r.month = monthLabel(o.orderDate);
+      r.year = yearOf(o.orderDate) || '待归类';
+      r.folderName = folderNameFor(o, it, nd);
+    }
+    rows.push(r);
+  });
+  const total = Number(res.total_rows) || 0;
+  const size = params.size || 10;
+  const pages = Math.max(1, Math.ceil(total / size));
+  return {
+    key: key, params: params, rows: rows,
+    total: total, totalOrders: Number(res.total_orders) || 0,
+    page: params.page, pages: pages, size: size,
+    start: (params.page - 1) * size,
+    loadedAt: Date.now()
+  };
+}
+
+function syncServerPageOrders(rawOrders) {
+  const existing = new Map(DB.orders.map(o => [o.id, o]));
+  const dirty = new Set();
+  DB.orders.forEach(o => {
+    if (!PUSHED[o.id] || PUSHED[o.id] !== stableOrderJSON(o)) dirty.add(o.id);
+  });
+  const nextList = [];
+  const nextIds = new Set();
+  (rawOrders || []).forEach(rw => {
+    if (!rw || !rw.id) return;
+    nextIds.add(rw.id);
+    if (dirty.has(rw.id) && existing.has(rw.id)) {
+      nextList.push(existing.get(rw.id));
+      return;
+    }
+    const no = mkOrder(Object.assign({}, rw.data || {}, { id: rw.id }));
+    nextList.push(no);
+    PUSHED[rw.id] = stableOrderJSON(no);
+  });
+  DB.orders.forEach(o => {
+    if (nextIds.has(o.id)) return;
+    if (dirty.has(o.id) || !PUSHED[o.id]) nextList.push(o);
+    else delete PUSHED[o.id];
+  });
+  DB.orders = nextList;
+  WBSERVER.pageIds = nextIds;
+}
+
+async function loadServerLedger(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const params = serverLedgerParams();
+  const key = serverLedgerKey(params);
+  if (!force && WBSERVER.ledger && WBSERVER.ledger.key === key) return WBSERVER.ledger;
+  if (WBSERVER.ledgerInflight && WBSERVER.ledgerInflight.key === key) return WBSERVER.ledgerInflight.promise;
+  const promise = serverRpc('wb_ledger_page', ledgerRpcBody(params)).then(res => {
+    if (!res || res.error) throw new Error('台账查询失败：' + ((res && res.error) || '未知错误'));
+    const nowParams = serverLedgerParams();
+    const nowKey = serverLedgerKey(nowParams);
+    if (nowKey === key) {
+      const totalNow = Number(res.total_rows) || 0;
+      const pagesNow = Math.max(1, Math.ceil(totalNow / (params.size || 10)));
+      if (totalNow > 0 && !(res.rows || []).length && params.page > pagesNow) {
+        const st = listPaging['srv-' + UI.route];
+        if (st) st.page = pagesNow;
+        setTimeout(() => { loadServerLedger(true, opts).catch(() => {}); }, 0);
+        return null;
+      }
+      syncServerPageOrders(res.orders || []);
+      WBSERVER.ledger = convertServerLedgerRows(res, params, key);
+      WBSERVER.ledgerError = '';
+      if (opts.render !== false && serverRouteUsesLedger()) render(true);
+    }
+    return WBSERVER.ledger;
+  }).catch(e => {
+    if (serverLedgerKey(serverLedgerParams()) === key) WBSERVER.ledgerError = key;
+    if (opts.render !== false && serverRouteUsesLedger()) render(true);
+    console.warn('[server-ledger]', e.message);
+    throw e;
+  }).finally(() => {
+    if (WBSERVER.ledgerInflight && WBSERVER.ledgerInflight.promise === promise) WBSERVER.ledgerInflight = null;
+  });
+  WBSERVER.ledgerInflight = { key: key, promise: promise };
+  return promise;
+}
+
+async function loadServerSummary(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const p = serverSummaryParams();
+  const key = serverSummaryKey(p);
+  if (!force && WBSERVER.summary && WBSERVER.summaryKey === key) return WBSERVER.summary;
+  if (WBSERVER.summaryInflight && WBSERVER.summaryInflight.key === key) return WBSERVER.summaryInflight.promise;
+  const promise = serverRpc('wb_dashboard_summary', p).then(res => {
+    if (!res || res.error) throw new Error('看板汇总失败：' + ((res && res.error) || '未知错误'));
+    if (serverSummaryKey(serverSummaryParams()) === key) {
+      WBSERVER.summary = res;
+      WBSERVER.summaryKey = key;
+      WBSERVER.summaryError = '';
+      if (opts.render !== false && serverRouteUsesDashboard()) render(true);
+    }
+    return res;
+  }).catch(e => {
+    if (serverSummaryKey(serverSummaryParams()) === key) WBSERVER.summaryError = key;
+    console.warn('[server-summary]', e.message);
+    if (opts.render !== false && serverRouteUsesDashboard()) render(true);
+    throw e;
+  }).finally(() => {
+    if (WBSERVER.summaryInflight && WBSERVER.summaryInflight.promise === promise) WBSERVER.summaryInflight = null;
+  });
+  WBSERVER.summaryInflight = { key: key, promise: promise };
+  return promise;
+}
+
+async function loadServerWarnings(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const p = isAdmin() ? { p_year: null, p_module: null } : { p_year: CURRENT_YEAR(), p_module: moduleOf() };
+  const pKey = JSON.stringify(p);
+  if (!force && WBSERVER.warn && WBSERVER._warnKey === pKey) return WBSERVER.warn;
+  if (WBSERVER.warnInflight && WBSERVER.warnInflight.key === pKey) return WBSERVER.warnInflight.promise;
+  const promise = serverRpc('wb_warning_summary', p).then(res => {
+    if (!res || res.error) throw new Error('预警汇总失败');
+    WBSERVER.warn = res;
+    WBSERVER._warnKey = pKey;
+    WBSERVER.warnCount = Number(res.all) || 0;
+    if (opts.render !== false) {
+      const nav = document.getElementById('nav');
+      if (nav) nav.innerHTML = navHTML();
+    }
+    return res;
+  }).catch(e => { console.warn('[server-warnings]', e.message); return null; }).finally(() => {
+    if (WBSERVER.warnInflight && WBSERVER.warnInflight.promise === promise) WBSERVER.warnInflight = null;
+  });
+  WBSERVER.warnInflight = { key: pKey, promise: promise };
+  return promise;
+}
+
+async function loadServerYears(force) {
+  if (!WBSERVER.enabled) return;
+  if (!force && WBSERVER.years.length) return;
+  try {
+    const res = await serverRpc('wb_filter_options', {});
+    if (res && Array.isArray(res.years) && res.years.length) {
+      WBSERVER.years = res.years.map(String);
+    }
+  } catch (e) {
+    console.warn('[server-years]', e.message);
+  }
+  if (!WBSERVER.years.length) {
+    const y = Number(CURRENT_YEAR());
+    WBSERVER.years = [String(y), String(y - 1), String(y - 2)];
+  }
+}
+
+async function loadAllServer(meta) {
+  try {
+    const userKey = (AUTH.user && AUTH.user.id || '') + '|' + role() + '|' + moduleOf();
+    const same = WBSERVER.enabled && WBSERVER.userKey === userKey;
+    const prevDB = DB, prevPushed = PUSHED || {};
+    const dirtyOrders = [];
+    if (same && prevDB && Array.isArray(prevDB.orders)) {
+      prevDB.orders.forEach(o => {
+        const base = prevPushed[o.id];
+        if (!base || base !== stableOrderJSON(o)) dirtyOrders.push({ order: o, base: base });
+      });
+    }
+    const ledgerParams = serverLedgerParams();
+    const summaryParams = serverSummaryParams();
+    const warnParams = isAdmin() ? { p_year: null, p_module: null } : { p_year: CURRENT_YEAR(), p_module: moduleOf() };
+    const results = await Promise.all([
+      serverRpc('wb_filter_options', {}),
+      serverRpc('wb_dashboard_summary', summaryParams),
+      serverRpc('wb_warning_summary', warnParams),
+      serverRpc('wb_ledger_page', ledgerRpcBody(ledgerParams)),
+      fetchSuppliers().catch(() => null)
+    ]);
+    const yearsRes = results[0], summaryRes = results[1], warnRes = results[2], ledgerRes = results[3], supplierRows = results[4];
+    if (!yearsRes || !Array.isArray(yearsRes.years) || !summaryRes || summaryRes.error || !warnRes || warnRes.error || !ledgerRes || ledgerRes.error) {
+      WBSERVER.enabled = false;
+      return false;
+    }
+    const base = defaultDB();
+    const s = Object.assign({}, base.settings, (meta && meta.settings) || {});
+    s.cloud = Object.assign({}, base.settings.cloud, { enabled: true, url: CLOUD_DEFAULT.url, key: CLOUD_DEFAULT.key, table: CLOUD_DEFAULT.table });
+    DB = normalizeDB({
+      version: 6,
+      updatedAt: new Date().toISOString(),
+      origin: 'local',
+      settings: s,
+      branches: (meta && meta.branches) || base.branches,
+      projects: (meta && meta.projects) || base.projects,
+      todos: (meta && meta.todos) || base.todos,
+      suppliers: supplierRows || [],
+      orders: []
+    });
+    PUSHED = {};
+    WBSERVER.pageIds = new Set();
+    WBSERVER.userKey = userKey;
+    WBSERVER.enabled = true;
+    WBSERVER.years = (yearsRes.years || []).map(String);
+    if (!WBSERVER.years.length) WBSERVER.years = [CURRENT_YEAR(), String(Number(CURRENT_YEAR()) - 1), String(Number(CURRENT_YEAR()) - 2)];
+    WBSERVER.summary = summaryRes;
+    WBSERVER.summaryKey = serverSummaryKey(summaryParams);
+    WBSERVER.summaryError = '';
+    WBSERVER.ledgerError = '';
+    WBSERVER.warn = warnRes;
+    WBSERVER._warnKey = JSON.stringify(warnParams);
+    WBSERVER.warnCount = Number(warnRes.all) || 0;
+    WBSERVER.fullLoaded = false;
+    WBSERVER.fullLoading = false;
+    syncServerPageOrders(ledgerRes.orders || []);
+    dirtyOrders.forEach(d => {
+      const existing = DB.orders.findIndex(o => o.id === d.order.id);
+      if (existing >= 0) DB.orders[existing] = d.order; else DB.orders.push(d.order);
+      if (d.base) PUSHED[d.order.id] = d.base; else delete PUSHED[d.order.id];
+    });
+    WBSERVER.ledger = convertServerLedgerRows(ledgerRes, ledgerParams, serverLedgerKey(ledgerParams));
+    WBSERVER.ledgerError = '';
+    META_JSON = meta ? JSON.stringify({ settings: meta.settings, branches: meta.branches, projects: meta.projects, todos: meta.todos }) : '';
+    const serverNow = summaryRes && summaryRes.generated_at ? String(summaryRes.generated_at) : '';
+    LAST_PULL = Number.isFinite(Date.parse(serverNow)) ? serverNow : new Date(Date.now() - 3000).toISOString();
+    lsWrite();
+    if (isAdmin() && Array.isArray(supplierRows)) {
+      const cloudNames = new Set(supplierRows.map(sup => String(sup.name || '').toLowerCase()));
+      DB.suppliers.filter(sup => !cloudNames.has(sup.name.toLowerCase())).forEach(sup => { pushSupplier(sup); });
+    }
+    return true;
+  } catch (e) {
+    console.warn('[server] bootstrap fallback:', e.message);
+    WBSERVER.enabled = false;
+    return false;
+  }
+}
+
+async function refreshServerAfterWrite() {
+  if (!WBSERVER.enabled) return;
+  try {
+    if (WBSERVER.fullLoaded) {
+      // 旧视图（预警/归档/基础信息等）已加载全量数据时，写后重新加载一次全量
+      WBSERVER.fullLoaded = false;
+      WBSERVER.summaryKey = '';
+      WBSERVER.ledger = null;
+      await loadLegacyFullOrders(true);
+      return;
+    }
+    const jobs = [loadServerWarnings(true, { render: true })];
+    if (serverRouteUsesDashboard()) jobs.push(loadServerSummary(true, { render: false }).catch(() => {}));
+    else if (WBSERVER.summary) WBSERVER.summaryKey = '';
+    if (serverRouteUsesLedger()) jobs.push(loadServerLedger(true, { render: false }).catch(() => {}));
+    else if (WBSERVER.ledger) WBSERVER.ledger = null;
+    const supplierRows = await fetchSuppliers().catch(() => null);
+    if (supplierRows) applySupplierRows(supplierRows);
+    await Promise.allSettled(jobs);
+    lsWrite();
+    if (isServerFastRoute(UI.route)) render(true);
+    else {
+      const nav = document.getElementById('nav');
+      if (nav) nav.innerHTML = navHTML();
+    }
+  } catch (e) {
+    console.warn('[server-refresh]', e.message);
+  }
+}
+
+async function fetchOrderAndOpen(id) {
+  try {
+    const r = await api('/rest/v1/wb_orders?id=eq.' + encodeURIComponent(id) + '&select=id,data,updated_at,deleted');
+    if (!r.ok) { toast('读取采购单失败 HTTP ' + r.status); return; }
+    const rows = await r.json();
+    const row = rows[0];
+    if (!row || row.deleted) { toast('采购单不存在或已删除'); return; }
+    const o = mkOrder(Object.assign({}, row.data, { id: row.id }));
+    const idx = DB.orders.findIndex(x => x.id === id);
+    if (idx >= 0) DB.orders[idx] = o; else DB.orders.push(o);
+    PUSHED[o.id] = stableOrderJSON(o);
+    openOrderForm(id);
+  } catch (e) {
+    toast('读取采购单失败：' + e.message);
+  }
+}
+
+async function loadLegacyFullOrders(silent) {
+  if (WBSERVER.fullLoading) return;
+  if (!WBSERVER.enabled) return;
+  WBSERVER.fullLoading = true;
+  if (!silent && needsLegacyFullRoute(UI.route)) render(true);
+  try {
+    const rows = await fetchOrders();
+    const dirtyOrders = [];
+    DB.orders.forEach(o => {
+      const base = PUSHED[o.id];
+      if (!base || base !== stableOrderJSON(o)) dirtyOrders.push({ order: o, base: base });
+    });
+    const full = normalizeDB({
+      version: 6,
+      updatedAt: new Date().toISOString(),
+      origin: DB.origin || 'local',
+      settings: DB.settings,
+      branches: DB.branches,
+      projects: DB.projects,
+      todos: DB.todos,
+      suppliers: DB.suppliers,
+      orders: rows.map(r => Object.assign({}, r.data, { id: r.id }))
+    });
+    PUSHED = {};
+    full.orders.forEach(o => { PUSHED[o.id] = stableOrderJSON(o); });
+    dirtyOrders.forEach(d => {
+      const i = full.orders.findIndex(o => o.id === d.order.id);
+      if (i >= 0) full.orders[i] = d.order; else full.orders.push(d.order);
+      if (d.base) PUSHED[d.order.id] = d.base; else delete PUSHED[d.order.id];
+    });
+    DB.orders = full.orders;
+    DB.origin = 'local';
+    WBSERVER.fullLoaded = true;
+    WBSERVER.fullLoading = false;
+    lsWrite();
+    if (!silent) render(true);
+  } catch (e) {
+    WBSERVER.fullLoading = false;
+    toast('加载完整数据失败：' + e.message);
+    if (!silent) render(true);
+  }
+}
+
+async function pollServerChanges() {
+  if (!AUTH.user || document.hidden || !canRead()) return;
+  try {
+    let supplierTouched = false;
+    const supplierRows = await fetchSuppliers();
+    if (supplierRows) supplierTouched = applySupplierRows(supplierRows);
+    const overlap = new Date(Math.max(0, Date.parse(LAST_PULL) || 0)).toISOString();
+    const r = await api('/rest/v1/wb_orders?select=id,updated_at,deleted&updated_at=gt.' + encodeURIComponent(overlap) + '&order=updated_at.asc,id.asc&limit=1000');
+    if (!r.ok) {
+      if (supplierTouched) { lsWrite(); render(true); }
+      return;
+    }
+    const changes = await r.json();
+    if (!changes.length) {
+      if (supplierTouched) { lsWrite(); render(true); toast('已同步最新供应商信息'); }
+      return;
+    }
+    let last = LAST_PULL, lastMs = Date.parse(last) || 0;
+    changes.forEach(c => {
+      const t = Date.parse(c.updated_at || '');
+      if (Number.isFinite(t) && t > lastMs) { last = c.updated_at; lastMs = t; }
+    });
+    let conflicts = 0;
+    const dirtyIds = new Set();
+    DB.orders.forEach(o => { if (!PUSHED[o.id] || PUSHED[o.id] !== stableOrderJSON(o)) dirtyIds.add(o.id); });
+    changes.forEach(c => { if (dirtyIds.has(c.id)) conflicts++; });
+    const modalOpen = !!(document.getElementById('modalRoot') && document.getElementById('modalRoot').classList.contains('on'));
+    if (needsLegacyFullRoute(UI.route) && WBSERVER.fullLoaded) {
+      if (!modalOpen) {
+        WBSERVER.fullLoaded = false;
+        await loadLegacyFullOrders(true);
+      }
+    } else {
+      const jobs = [loadServerWarnings(true, { render: true }).catch(() => {})];
+      if (!modalOpen) {
+        jobs.push(loadServerSummary(true, { render: false }).catch(() => {}));
+        jobs.push(loadServerLedger(true, { render: false }).catch(() => {}));
+      }
+      await Promise.allSettled(jobs);
+      if (supplierTouched) lsWrite();
+      if (!modalOpen) render(true);
+    }
+    LAST_PULL = last;
+    if (conflicts) {
+      syncPill('err', conflicts + ' 张采购单需核对');
+      toast(conflicts + ' 张采购单与其他设备存在修改冲突，本机数据未被覆盖');
+    } else {
+      syncPill('ok', '已同步 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
+      toast('已同步同事的最新修改');
+    }
+  } catch (e) {
+    console.warn('[server-poll]', e.message);
+  }
+}
+
+function legacyLoadingHTML() {
+  return '<div class="dash-shell"><div class="srv-loading-card">'
+    + '<div class="srv-spinner"></div><div><b>正在加载完整数据…</b><span>该页面仍使用完整数据集，首次进入需要稍候；台账与看板已使用服务端分页。</span></div>'
+    + '</div></div>';
+}
+function serverLoadingRow(colspan, msg) {
+  return '<tr><td colspan="' + colspan + '"><div class="tbl-loading"><span class="srv-spinner sm"></span>' + esc(msg || '正在从服务端加载当前页…') + '</div></td></tr>';
+}
+
+function resetServerStateForLegacy() {
+  WBSERVER.enabled = false;
+  WBSERVER.fullLoaded = true;
+  WBSERVER.fullLoading = false;
+  WBSERVER.ledger = null;
+  WBSERVER.summary = null;
+  WBSERVER.warn = null;
+  WBSERVER.pageIds = new Set();
+}
 function boot() {
   loadDB();
   routeFromHash();
