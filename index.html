@@ -2035,7 +2035,10 @@ async function loadUsersTable() {
       + ['admin', 'buyer', 'viewer', 'pending'].map(x => '<option value="' + x + '"' + (u.role === x ? ' selected' : '') + '>' + ROLE_LABEL[x] + '</option>').join('')
       + '</select></td>'
       + '<td>' + modCell + '</td>'
-      + '<td>' + (u.role === 'pending' ? '<button class="btn sm primary" data-act="approveUser" data-id="' + u.id + '">通过并设为采购员</button>' : '<span style="color:var(--muted2)">—</span>') + '</td></tr>';
+      + '<td><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+      + (u.role === 'pending' ? '<button class="btn sm primary" data-act="approveUser" data-id="' + u.id + '">通过并设为采购员</button>' : '')
+      + '<button class="btn sm" data-act="openSetPwd" data-id="' + u.id + '" data-name="' + esc(u.name || '') + '" data-email="' + esc(u.email || '') + '">修改密码</button>'
+      + '</div></td></tr>';
   });
   h += '</tbody></table></div>';
   box.innerHTML = h + listPager('users',pg);
@@ -2068,6 +2071,54 @@ async function setUserModule(id, moduleVal) {
   loadUsersTable();
 }
 
+function openSetPasswordModal(id, name, email) {
+  if (!isAdmin()) { toast('仅管理员可操作'); return; }
+  if (!id) { toast('缺少成员信息'); return; }
+  const who = esc(name || email || '该成员');
+  openModal(`<div class="modal-head"><h3>修改密码</h3><button class="x" data-act="closeModal">×</button></div>
+    <div class="modal-body">
+      <p style="margin-bottom:12px">为 <b>${who}</b>${email ? '（' + esc(email) + '）' : ''} 设置新的登录密码。</p>
+      <label style="display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px">新密码（至少 6 位）</label>
+      <input id="pwdNew" type="password" maxlength="72" autocomplete="new-password" placeholder="请输入新密码" style="width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;margin-bottom:12px;background:#fff">
+      <label style="display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px">确认新密码</label>
+      <input id="pwdConfirm" type="password" maxlength="72" autocomplete="new-password" placeholder="请再次输入新密码" style="width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff">
+      <div class="sec-note" style="margin-top:10px">修改后原密码立即失效，成员下次登录请使用新密码。建议使用字母加数字的组合并妥善告知本人。</div>
+    </div>
+    <div class="modal-foot"><div class="sp"><button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" id="pwdSubmitBtn" data-act="confirmSetPassword" data-id="${esc(id)}" data-name="${esc(name || '')}" data-email="${esc(email || '')}">确认修改</button></div></div>`, 'sm');
+  setTimeout(() => { const el = document.getElementById('pwdNew'); if (el) el.focus(); }, 30);
+}
+
+async function adminSetPassword(id, name, email, pwd, confirmPwd) {
+  if (!isAdmin()) { toast('仅管理员可操作'); return; }
+  if (!id) { toast('缺少成员信息'); return; }
+  if (!pwd || pwd.length < 6) { toast('新密码至少 6 位'); return; }
+  if (pwd.length > 72) { toast('新密码不能超过 72 位'); return; }
+  if (pwd !== confirmPwd) { toast('两次输入的密码不一致'); return; }
+  const btn = document.getElementById('pwdSubmitBtn');
+  if (btn) { if (btn.disabled) return; btn.disabled = true; btn.textContent = '提交中…'; }
+  try {
+    const r = await api('/rest/v1/rpc/wb_admin_set_password', {
+      method: 'POST',
+      body: JSON.stringify({ p_user_id: id, p_password: pwd })
+    });
+    if (!r.ok) {
+      let msg = '修改失败 HTTP ' + r.status;
+      try { const j = await r.json(); if (j && (j.message || j.error_description || j.hint)) msg = j.message || j.error_description || j.hint; } catch (e) {}
+      toast(msg);
+      if (btn) { btn.disabled = false; btn.textContent = '确认修改'; }
+      return;
+    }
+    const u = { target_type: 'user', target_id: id, summary: '重置了密码' + (name ? '（' + name + '）' : '') };
+    writeLogs([Object.assign({ action: 'password', actor_email: emailOf(), actor_name: (AUTH.profile && AUTH.profile.name) || '' }, u)]);
+    closeModal();
+    toast('密码已更新，' + (name || email || '该成员') + ' 可使用新密码登录');
+  } catch (e) {
+    toast('修改失败，请检查网络后重试');
+    if (btn) { btn.disabled = false; btn.textContent = '确认修改'; }
+  }
+}
+
 function viewLogs() {
   if (!isAdmin()) return '<div class="card"><div class="card-body">仅管理员可访问</div></div>';
   return '<div class="page-head"><div><h2>操作日志</h2></div>'
@@ -2083,7 +2134,7 @@ async function loadLogsTable() {
   const rows = await r.json();
   if (!rows.length) { box.innerHTML = '<span style="color:var(--muted)">还没有操作记录</span>'; return; }
   const pg = listPage("logs",rows);
-  const AMAP = { create: '新增', update: '修改', delete: '删除', role: '授权', module: '模块授权' };
+  const AMAP = { create: '新增', update: '修改', delete: '删除', role: '授权', module: '模块授权', password: '修改密码' };
   let h = '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>摘要</th></tr></thead><tbody>';
   pg.rows.forEach(l => {
     h += '<tr><td>' + esc(String(l.at || '').slice(0, 16).replace('T', ' ')) + '</td>'
@@ -2111,6 +2162,18 @@ function bindAuthUI() {
     if (act === 'reloadUsers') loadUsersTable();
     if (act === 'reloadLogs') loadLogsTable();
     if (act === 'approveUser') setUserRole(el.dataset.id, 'buyer');
+    if (act === 'openSetPwd') { e.preventDefault(); openSetPasswordModal(el.dataset.id, el.dataset.name, el.dataset.email); }
+    if (act === 'confirmSetPassword') {
+      e.preventDefault();
+      adminSetPassword(el.dataset.id, el.dataset.name, el.dataset.email,
+        (document.getElementById('pwdNew') || {}).value || '',
+        (document.getElementById('pwdConfirm') || {}).value || '');
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !document.getElementById('pwdConfirm')) return;
+    const btn = document.getElementById('pwdSubmitBtn');
+    if (btn) { e.preventDefault(); btn.click(); }
   });
 }
 
