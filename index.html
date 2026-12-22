@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wb-build" content="20261222042617">
+<meta name="wb-build" content="20261222094051">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2875,6 +2875,13 @@ function render(preserveOrdersScroll = false) {
         if (el.dataset.act === focusAct && el.dataset.id === focusId) el.focus({ preventScroll: true });
       });
     }
+    if (focusAct && ['applySearch', 'ledgerSearch', 'projSearch', 'supSearch', 'searchInput'].includes(focusAct)) {
+      const input = Array.from(document.querySelectorAll('input[data-act]')).find(x => x.dataset.act === focusAct && (x.dataset.id || '') === focusId);
+      if (input) {
+        input.focus({ preventScroll: true });
+        try { const n = String(input.value || '').length; input.setSelectionRange(n, n); } catch (e) {}
+      }
+    }
     window.scrollTo({ left: pageX, top: pageY, behavior: 'instant' });
   } else {
     window.scrollTo({ top: 0 });
@@ -3106,6 +3113,20 @@ function updateSearchResults(key) {
     if (typeof loadServerSuppliers === 'function') loadServerSuppliers(true, { render: true, partial: true }).catch(() => {});
     return;
   }
+  if (key === 'apply' && typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+    clearTimeout(bindGlobal._lsa);
+    bindGlobal._lsa = setTimeout(() => {
+      if (UI.route === 'apply' && typeof loadServerApply === 'function') loadServerApply(true, { render: true }).catch(() => {});
+    }, 180);
+    return;
+  }
+  if (key === 'ledger' && typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+    clearTimeout(bindGlobal._lsl);
+    bindGlobal._lsl = setTimeout(() => {
+      if (UI.route === 'ledger' && typeof loadServerLedgerDerived === 'function') loadServerLedgerDerived(true, { render: true }).catch(() => {});
+    }, 180);
+    return;
+  }
   const routes={supplier:'supplier',projects:'base',apply:'apply',ledger:'ledger'};
   const ids={supplier:'supplierResults',projects:'projectResults',apply:'applyResults',ledger:'ledgerResults'};
   const target=document.getElementById(ids[key]);
@@ -3130,6 +3151,13 @@ function handleListSearch(el) {
   if (key==='ledger') UI.ledgerSearch=el.value;
   const pagingKey=key==='ledger'?'ledger-'+UI.ledgerTab:key;
   if (listPaging[pagingKey]) listPaging[pagingKey].page=1;
+  if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+    if (key==='apply' && listPaging['srv-apply']) listPaging['srv-apply'].page=1;
+    if (key==='ledger') {
+      const sk='srv-ledger-'+UI.ledgerTab;
+      if (listPaging[sk]) listPaging[sk].page=1;
+    }
+  }
   updateSearchResults(key);
   return true;
 }
@@ -3185,6 +3213,8 @@ function refreshPagedList(key) {
   if (String(key || '').startsWith('srv-')) {
     if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
       const r = String(key).slice(4);
+      if (r === 'apply' && typeof loadServerApply === 'function') return loadServerApply(true, { render: true }).catch(() => {});
+      if (r.indexOf('ledger-') === 0 && typeof loadServerLedgerDerived === 'function') return loadServerLedgerDerived(true, { render: true }).catch(() => {});
       render(true);
       if ((r === 'orders' || /^purchaseModule\d$/.test(r)) && typeof loadServerLedger === 'function') {
         loadServerLedger(true, { render: true }).catch(() => {});
@@ -3534,6 +3564,37 @@ VIEWS.orders = function () {
    9. 视图：01采购申请
    ============================================================ */
 VIEWS.apply = function () {
+  if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+    const slot = serverViewSlot('apply');
+    const d = (slot && slot.data) || { rows: [], total: 0, total_award: 0, page: 1, pages: 1, size: 10, start: 0 };
+    const pg = { rows: d.rows || [], total: d.total, pages: d.pages, page: d.page, start: d.start, size: d.size };
+    return `
+  <div class="page-head">
+    <div><h2>01采购申请</h2></div>
+    <div class="sp">
+      <button class="btn" data-act="exportApply">导出 Excel</button>
+    </div>
+  </div>
+  <div class="fld" style="margin-bottom:12px"><label>搜索采购申请</label><input type="search" data-act="applySearch" value="${esc(UI.applySearch || '')}" placeholder="单号 / 项目 / 供应商 / 采购内容"></div>
+  <div id="applySummary" class="sec-note">共 ${num(d.total)} 项物料，定点金额合计 ${money(num(d.total_award))}。</div>
+  <div class="card"><div id="applyResults" class="card-body" style="padding-top:16px">
+    <div class="tbl-wrap" style="max-height:calc(100vh - 250px)">
+      <table class="tbl">
+        <thead><tr>${exportCheckHead('apply', pg.rows, exportRowKey)}${APPLY_COLS.map(c => `<th class="${c.n ? 'num' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
+        <tbody>
+        ${pg.rows.length ? pg.rows.map(r => `<tr>${exportCheckCell('apply', exportRowKey(r), r.content)}${APPLY_COLS.map(c => {
+          const v = c.k === 'budget' && r.itemIndex > 1 ? '' : r[c.k];
+          if (c.n) return `<td class="num">${money(v)}</td>`;
+          if (['content', 'reason'].includes(c.k)) return `<td><div class="cell-lines">${esc(v)}</div></td>`;
+          if (c.k === 'projectName') return `<td style="white-space:normal;max-width:220px">${esc(v)}</td>`;
+          return `<td>${esc(v == null ? '' : v)}</td>`;
+        }).join('')}</tr>`).join('') : `<tr><td colspan="23"><div class="empty"><span class="big">▤</span>暂无数据</div></td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    ${listPager('srv-apply',pg)}
+  </div></div>`;
+  }
   const rows = applyRows().filter(r=>matchLedgerSearch(r,UI.applySearch));
   const pg = listPage("apply",rows);
   const total = rows.filter(r => r.fulfillStatus !== '终止').reduce((s, r) => s + num(r.awardAmount), 0);
@@ -3569,15 +3630,59 @@ VIEWS.apply = function () {
    10. 视图：02分类台账
    ============================================================ */
 VIEWS.ledger = function () {
-  const kind = UI.ledgerTab, def = LEDGER_DEF[kind], rows = ledgerRows(kind).filter(r=>matchLedgerSearch(r,UI.ledgerSearch));
-  const pg = listPage("ledger-"+kind,rows);
-  const total = rows.filter(r => r.fulfillStatus !== '终止').reduce((s, r) => s + num(r.awardAmount), 0);
+  const kind = UI.ledgerTab, def = LEDGER_DEF[kind];
   const tabs = [
     { k: 'outs', n: '01合同-外包（含租人）', c: '外包' },
     { k: 'fixed', n: '03固定资产', c: '固定资产' },
     { k: 'consumable', n: '04低值易耗品', c: '低值易耗品' },
     { k: 'other', n: '05其他类', c: '其他' }
   ];
+  if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+    const slot = serverViewSlot('ledger');
+    const d = (slot && slot.data) || { rows: [], total: 0, total_award: 0, counts: {}, page: 1, pages: 1, size: 10, start: 0 };
+    const pg = { rows: d.rows || [], total: d.total, pages: d.pages, page: d.page, start: d.start, size: d.size };
+    const ct = d.counts || {};
+    return `
+  <div class="page-head">
+    <div><h2>02分类台账</h2></div>
+    <div class="sp">
+      <button class="btn" data-act="exportLedger">导出本表</button>
+      <button class="btn" data-act="exportAllLedger">导出全部 4 表</button>
+    </div>
+  </div>
+  <div class="sec-note">
+    按物料逐项计算：外包节点金额（不含税）= 节点金额 ÷（1 + 税率）；固定资产、低值易耗品单价 = 本项节点金额 ÷ 本项数量。
+  </div>
+  <div class="fld" style="margin-bottom:12px"><label>搜索分类台账</label><input type="search" data-act="ledgerSearch" value="${esc(UI.ledgerSearch || '')}" placeholder="单号 / 合同 / 项目 / 供应商 / 物料"></div>
+  <div class="tabs">
+    ${tabs.map(t => `<div class="tab ${kind === t.k ? 'on' : ''}" data-act="ledgerTab" data-k="${t.k}">${t.n}（${num(ct[t.k])}）</div>`).join('')}
+  </div>
+  <div class="card">
+    <div id="ledgerSummary" class="card-head"><h3>${esc(def.name)}</h3><span class="sub">${num(d.total)} 条 · 含税总额 ${money(num(d.total_award))}</span></div>
+    <div id="ledgerResults" class="card-body">
+      <div class="tbl-wrap" style="max-height:calc(100vh - 320px)">
+        <table class="tbl">
+          <thead><tr>${exportCheckHead('ledger', pg.rows, exportRowKey)}${def.cols.map(c => `<th class="${c.n ? 'num' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
+          <tbody>
+          ${pg.rows.length ? pg.rows.map(r => `<tr>${exportCheckCell('ledger', exportRowKey(r), r.content)}${def.cols.map(c => {
+            const v = r[c.k];
+            if (c.p) return `<td class="num">${(num(v) * 100).toFixed(1)}%</td>`;
+            if (c.n) return `<td class="num">${v === null || v === undefined ? '—' : c.k === 'qty' ? num(v) : money(v)}</td>`;
+            if (['content', 'spec', 'notes'].includes(c.k)) return `<td><div class="cell-lines">${esc(v)}</div></td>`;
+            if (c.k === 'projectName') return `<td style="white-space:normal;max-width:200px">${esc(v)}</td>`;
+            if (c.k === 'fulfillStatus') return `<td>${fulfillPill(v)}</td>`;
+            return `<td>${esc(v == null ? '' : v)}</td>`;
+          }).join('')}</tr>`).join('') : `<tr><td colspan="${def.cols.length + 1}"><div class="empty"><span class="big">▥</span>该类目暂无记录</div></td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      ${listPager('srv-ledger-' + kind, pg)}
+    </div>
+  </div>`;
+  }
+  const rows = ledgerRows(kind).filter(r=>matchLedgerSearch(r,UI.ledgerSearch));
+  const pg = listPage("ledger-"+kind,rows);
+  const total = rows.filter(r => r.fulfillStatus !== '终止').reduce((s, r) => s + num(r.awardAmount), 0);
   return `
   <div class="page-head">
     <div><h2>02分类台账</h2></div>
@@ -4770,9 +4875,9 @@ function handleAct(act, el, e) {
     }
     case 'exportDaily': exportDailyXLS(DB.orders); break;
     case 'exportFiltered': exportFilteredXLS(); break;
-    case 'exportApply': exportApplyXLS(); break;
-    case 'exportLedger': exportLedgerXLS(UI.ledgerTab); break;
-    case 'exportAllLedger': exportAllLedgerXLS(); break;
+    case 'exportApply': if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof exportApplyServer === 'function') exportApplyServer(el); else exportApplyXLS(); break;
+    case 'exportLedger': if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof exportLedgerServer === 'function') exportLedgerServer(UI.ledgerTab, el); else exportLedgerXLS(UI.ledgerTab); break;
+    case 'exportAllLedger': if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof exportAllLedgerServer === 'function') exportAllLedgerServer(el); else exportAllLedgerXLS(); break;
     case 'retryServerView': {
       if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
         const s = serverViewSlot(UI.route);
@@ -6416,21 +6521,6 @@ document.addEventListener('click',e=>{
    purchaseView.selected.clear();save();closeModal();toast('批量修改完成');
  }
 });
-function serverLegacyNotice(title,desc){
- return '<div class="page-head"><div><h2>'+esc(title)+'</h2><p class="sub">'+esc(desc)+'</p></div><div class="sp"><button class="btn primary" data-act="nav" data-id="orders">前往总台账</button></div></div>'+
- '<div class="card"><div class="empty">该视图已并入统一的总台账（服务端分页）。请在总台账中使用筛选、搜索、排序、导出与批量删除。</div></div>';
-}
-if(typeof VIEWS!=='undefined'){
- const __origApply=VIEWS.apply,__origLedger=VIEWS.ledger;
- VIEWS.apply=function(){
-   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled)return serverLegacyNotice('01采购申请','原采购申请视图已并入总台账，数据保持同步。');
-   return __origApply?__origApply.apply(this,arguments):'';
- };
- VIEWS.ledger=function(){
-   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled)return serverLegacyNotice('采购台账（旧版）','原派生台账视图已并入总台账，服务端分页展示。');
-   return __origLedger?__origLedger.apply(this,arguments):'';
- };
-}
 
 /* ============================================================
    服务端数据层：服务端分页 / 服务端汇总 / 增量同步
@@ -7008,7 +7098,7 @@ function resetServerStateForLegacy() {
    服务端化的分析/风控/基础信息页面（验收单、今日验收、预警明细、
    供应商档案、待办跟进、归档核查、基础信息中心）
    ============================================================ */
-const SERVER_VIEW_ROUTES = ['acceptance', 'purchaseToday', 'warn', 'supplier', 'todo', 'archive', 'base'];
+const SERVER_VIEW_ROUTES = ['apply', 'ledger', 'acceptance', 'purchaseToday', 'warn', 'supplier', 'todo', 'archive', 'base'];
 
 function serverViewSlot(route) {
   if (!WBSERVER.views) WBSERVER.views = {};
@@ -7032,7 +7122,7 @@ function serverScopeParams() {
   };
 }
 function serverViewLoadingHTML(route) {
-  const names = { acceptance: '验收单', purchaseToday: '今日验收', warn: '预警明细', supplier: '供应商档案', todo: '待跟进单据', archive: '归档核查', base: '基础信息' };
+  const names = { apply: '01采购申请', ledger: '02分类台账', acceptance: '验收单', purchaseToday: '今日验收', warn: '预警明细', supplier: '供应商档案', todo: '待跟进单据', archive: '归档核查', base: '基础信息' };
   return '<div class="dash-shell"><div class="srv-loading-card"><div class="srv-spinner"></div><div><b>正在加载' + esc(names[route] || '数据') + '…</b><span>已切换为服务端分页与汇总，仅传输当前页数据。</span></div></div></div>';
 }
 function serverViewErrorHTML(route, msg) {
@@ -7124,6 +7214,99 @@ async function loadServerAcceptance(todayOnly, force, opts) {
   }).catch(e => {
     if (serverAcceptanceParams(todayOnly).key === p.key) { slot.error = p.key; slot.errorMsg = e.message; }
     if (opts.render !== false && UI.route === route) render(true);
+    throw e;
+  }).finally(() => {
+    if (slot.inflight && slot.inflight.promise === promise) slot.inflight = null;
+  });
+  slot.inflight = { key: p.key, promise: promise };
+  return promise;
+}
+
+function serverApplyParams() {
+  const ps = serverPageState('apply');
+  const q = String(UI.applySearch || '').trim();
+  const p = { search: q, page: ps.page, size: ps.size, offset: ps.offset, listKey: 'srv-apply' };
+  p.key = JSON.stringify(['apply', q, p.page, p.size]);
+  return p;
+}
+async function loadServerApply(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const slot = serverViewSlot('apply');
+  const p = serverApplyParams();
+  if (!force && slot.key === p.key && slot.data) return slot.data;
+  if (!force && slot.error === p.key) return null;
+  if (slot.inflight && slot.inflight.key === p.key) return slot.inflight.promise;
+  const promise = serverRpc('wb_derived_apply_page', {
+    p_search: p.search || null, p_limit: p.size, p_offset: p.offset
+  }).then(res => {
+    if (!res || res.error) throw new Error('采购申请加载失败：' + ((res && res.error) || '未知错误'));
+    const total = Number(res.total) || 0;
+    const pages = Math.max(1, Math.ceil(total / p.size));
+    if (total > 0 && !(res.rows || []).length && p.page > pages) {
+      const st = listPaging[p.listKey]; if (st) st.page = pages;
+      setTimeout(() => { loadServerApply(true, opts).catch(() => {}); }, 0);
+      return null;
+    }
+    const data = {
+      key: p.key, params: p, total: total, total_award: num(res.total_award),
+      page: p.page, pages: pages, size: p.size, start: p.offset, rows: res.rows || []
+    };
+    if (serverApplyParams().key === p.key) {
+      slot.key = p.key; slot.data = data; slot.error = ''; slot.errorMsg = '';
+      if (opts.render !== false && UI.route === 'apply') render(true);
+    }
+    return data;
+  }).catch(e => {
+    if (serverApplyParams().key === p.key) { slot.error = p.key; slot.errorMsg = e.message; }
+    if (opts.render !== false && UI.route === 'apply') render(true);
+    throw e;
+  }).finally(() => {
+    if (slot.inflight && slot.inflight.promise === promise) slot.inflight = null;
+  });
+  slot.inflight = { key: p.key, promise: promise };
+  return promise;
+}
+
+function serverDerivedLedgerParams() {
+  const kind = ['outs', 'fixed', 'consumable', 'other'].indexOf(UI.ledgerTab) >= 0 ? UI.ledgerTab : 'outs';
+  const ps = serverPageState('ledger-' + kind);
+  const q = String(UI.ledgerSearch || '').trim();
+  const p = { kind: kind, search: q, page: ps.page, size: ps.size, offset: ps.offset, listKey: 'srv-ledger-' + kind };
+  p.key = JSON.stringify(['ledger', kind, q, p.page, p.size]);
+  return p;
+}
+async function loadServerLedgerDerived(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const slot = serverViewSlot('ledger');
+  const p = serverDerivedLedgerParams();
+  if (!force && slot.key === p.key && slot.data) return slot.data;
+  if (!force && slot.error === p.key) return null;
+  if (slot.inflight && slot.inflight.key === p.key) return slot.inflight.promise;
+  const promise = serverRpc('wb_derived_ledger_page', {
+    p_kind: p.kind, p_search: p.search || null, p_limit: p.size, p_offset: p.offset
+  }).then(res => {
+    if (!res || res.error) throw new Error('分类台账加载失败：' + ((res && res.error) || '未知错误'));
+    const total = Number(res.total) || 0;
+    const pages = Math.max(1, Math.ceil(total / p.size));
+    if (total > 0 && !(res.rows || []).length && p.page > pages) {
+      const st = listPaging[p.listKey]; if (st) st.page = pages;
+      setTimeout(() => { loadServerLedgerDerived(true, opts).catch(() => {}); }, 0);
+      return null;
+    }
+    const data = {
+      key: p.key, params: p, kind: p.kind, total: total, total_award: num(res.total_award),
+      counts: res.counts || {}, page: p.page, pages: pages, size: p.size, start: p.offset, rows: res.rows || []
+    };
+    if (serverDerivedLedgerParams().key === p.key) {
+      slot.key = p.key; slot.data = data; slot.error = ''; slot.errorMsg = '';
+      if (opts.render !== false && UI.route === 'ledger') render(true);
+    }
+    return data;
+  }).catch(e => {
+    if (serverDerivedLedgerParams().key === p.key) { slot.error = p.key; slot.errorMsg = e.message; }
+    if (opts.render !== false && UI.route === 'ledger') render(true);
     throw e;
   }).finally(() => {
     if (slot.inflight && slot.inflight.promise === promise) slot.inflight = null;
@@ -7349,6 +7532,8 @@ async function loadServerBase(force, opts) {
 }
 
 function serverRouteKey(route) {
+  if (route === 'apply') return serverApplyParams().key;
+  if (route === 'ledger') return serverDerivedLedgerParams().key;
   if (route === 'acceptance') return serverAcceptanceParams(false).key;
   if (route === 'purchaseToday') return serverAcceptanceParams(true).key;
   if (route === 'warn') return serverWarnParams().key;
@@ -7359,6 +7544,8 @@ function serverRouteKey(route) {
   return '';
 }
 function loadServerRouteData(route, force, opts) {
+  if (route === 'apply') return loadServerApply(force, opts);
+  if (route === 'ledger') return loadServerLedgerDerived(force, opts);
   if (route === 'acceptance') return loadServerAcceptance(false, force, opts);
   if (route === 'purchaseToday') return loadServerAcceptance(true, force, opts);
   if (route === 'warn') return loadServerWarn(force, opts);
@@ -7622,6 +7809,115 @@ async function applyAcceptanceBulkServer(fields, keys) {
     await refreshServerAfterWrite();
   } catch (e) { toast('批量修改失败：' + e.message); }
 }
+
+async function fetchAllDerivedApply(onProgress) {
+  const all = [];
+  let offset = 0, total = Infinity;
+  while (offset < total) {
+    const res = await serverRpc('wb_derived_apply_page', { p_search: null, p_limit: 1000, p_offset: offset });
+    if (!res || res.error) throw new Error((res && res.error) || '加载失败');
+    total = Number(res.total) || 0;
+    const rows = res.rows || [];
+    all.push.apply(all, rows);
+    if (onProgress) onProgress(all.length, total);
+    if (!rows.length || all.length >= total) break;
+    offset += rows.length;
+  }
+  return all;
+}
+async function fetchAllDerivedLedger(kind, onProgress) {
+  const all = [];
+  let offset = 0, total = Infinity;
+  while (offset < total) {
+    const res = await serverRpc('wb_derived_ledger_page', { p_kind: kind, p_search: null, p_limit: 1000, p_offset: offset });
+    if (!res || res.error) throw new Error((res && res.error) || '加载失败');
+    total = Number(res.total) || 0;
+    const rows = res.rows || [];
+    all.push.apply(all, rows);
+    if (onProgress) onProgress(all.length, total);
+    if (!rows.length || all.length >= total) break;
+    offset += rows.length;
+  }
+  return all;
+}
+function derivedApplySheet(rows) {
+  return {
+    name: '01采购申请', cols: APPLY_COLS,
+    rows: rows.map(r => APPLY_COLS.map(c => c.k === 'budget' && r.itemIndex > 1 ? '' : r[c.k]))
+  };
+}
+function derivedLedgerSheet(kind, rows) {
+  const def = LEDGER_DEF[kind];
+  return {
+    name: def.name, cols: def.cols,
+    rows: rows.map((r, i) => { const copy = Object.assign({}, r, { _sn: i + 1 }); return def.cols.map(c => copy[c.k]); })
+  };
+}
+
+async function exportApplyServer(btn) {
+  const label = btn ? btn.textContent : '';
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = '正在整理 0/…'; }
+    const all = await fetchAllDerivedApply((n, t) => { if (btn && btn.isConnected) btn.textContent = '正在整理 ' + n + '/' + t; });
+    const sel = typeof exportSelSet === 'function' ? exportSelSet('apply') : new Set();
+    let rows = all;
+    if (sel && sel.size) {
+      rows = all.filter(r => sel.has(exportRowKey(r)));
+      if (!rows.length) { toast('所选记录不在当前导出范围，请重新勾选'); return; }
+      toast('已按勾选导出 ' + rows.length + ' 条');
+    }
+    if (!rows.length) { toast('没有可导出的采购申请'); return; }
+    exportXLS([derivedApplySheet(rows)], '01采购申请_' + today() + '.xls');
+  } catch (e) { toast('导出01采购申请失败：' + e.message); }
+  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label || '导出 Excel'; } }
+}
+
+async function exportLedgerServer(kind, btn) {
+  const k = (typeof LEDGER_DEF !== 'undefined' && LEDGER_DEF[kind]) ? kind : (LEDGER_DEF[UI.ledgerTab] ? UI.ledgerTab : 'outs');
+  const label = btn ? btn.textContent : '';
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = '正在整理 0/…'; }
+    const all = await fetchAllDerivedLedger(k, (n, t) => { if (btn && btn.isConnected) btn.textContent = '正在整理 ' + n + '/' + t; });
+    const sel = typeof exportSelSet === 'function' ? exportSelSet('ledger') : new Set();
+    let rows = all;
+    if (sel && sel.size) {
+      rows = all.filter(r => sel.has(exportRowKey(r)));
+      if (!rows.length) { toast('所选记录不在当前导出范围，请重新勾选'); return; }
+      toast('已按勾选导出 ' + rows.length + ' 条');
+    }
+    if (!rows.length) { toast('没有可导出的分类台账'); return; }
+    exportXLS([derivedLedgerSheet(k, rows)], '02台账_' + LEDGER_DEF[k].name + '_' + today() + '.xls');
+  } catch (e) { toast('导出分类台账失败：' + e.message); }
+  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label || '导出本表'; } }
+}
+
+async function exportAllLedgerServer(btn) {
+  const kinds = ['outs', 'fixed', 'consumable', 'other'];
+  const label = btn ? btn.textContent : '';
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = '正在整理 0/4 表'; }
+    const allByKind = {};
+    for (let i = 0; i < kinds.length; i++) {
+      const k = kinds[i];
+      if (btn && btn.isConnected) btn.textContent = '正在整理 ' + (i + 1) + '/4 表：' + LEDGER_DEF[k].name;
+      allByKind[k] = await fetchAllDerivedLedger(k);
+    }
+    const sel = typeof exportSelSet === 'function' ? exportSelSet('ledger') : new Set();
+    let selectedCount = 0;
+    const sheets = kinds.map(k => {
+      let rows = allByKind[k] || [];
+      if (sel && sel.size) { rows = rows.filter(r => sel.has(exportRowKey(r))); selectedCount += rows.length; }
+      return rows.length ? derivedLedgerSheet(k, rows) : null;
+    }).filter(Boolean);
+    if (sel && sel.size) {
+      if (!sheets.length) { toast('所选记录不在当前导出范围，请重新勾选'); return; }
+      toast('已按勾选导出 ' + selectedCount + ' 条');
+    }
+    if (!sheets.length) { toast('没有可导出的分类台账记录'); return; }
+    exportXLS(sheets, '02台账_四表全量_' + today() + '.xls');
+  } catch (e) { toast('导出全部四表失败：' + e.message); }
+  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label || '导出全部 4 表'; } }
+}
 function boot() {
   loadDB();
   routeFromHash();
@@ -7641,7 +7937,7 @@ function boot() {
   updateCalc();
   authBoot();
   window.addEventListener('hashchange', () => { routeFromHash(); render(); });
-  window.__WB_BUILD__ = '20261222042617';
+  window.__WB_BUILD__ = '20261222094051';
   window.__wbUpdateChecking = false;
   window.__wbCheckUpdate = function () {
     const cur = window.__WB_BUILD__;
