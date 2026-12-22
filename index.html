@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wb-build" content="20261222025127">
+<meta name="wb-build" content="20261222041950">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2561,6 +2561,9 @@ function rowCalc(o) {
   return r;
 }
 function allSupplierNames() {
+  if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && WBSERVER.baseOverview && Array.isArray(WBSERVER.baseOverview.supplier_names)) {
+    return WBSERVER.baseOverview.supplier_names.slice().sort((a, b) => String(a).localeCompare(String(b), 'zh-CN'));
+  }
   const map = new Map();
   (DB.suppliers || []).forEach(s => {
     const name = String(s.name || s || '').trim();
@@ -2704,7 +2707,12 @@ function groupBy(list, keyFn) {
   });
   return [...m.values()].sort((a, b) => b.amount - a.amount);
 }
-function supplierAgg() { return groupBy(analysisScopeOrders().filter(o => o.fulfillStatus !== '终止'), o => o.supplier); }
+function supplierAgg() {
+  if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && WBSERVER.baseOverview && Array.isArray(WBSERVER.baseOverview.suppliers)) {
+    return WBSERVER.baseOverview.suppliers.map(s => ({ name: s.name, amount: num(s.amount), count: num(s.count), last: s.last || '', orders: [] }));
+  }
+  return groupBy(analysisScopeOrders().filter(o => o.fulfillStatus !== '终止'), o => o.supplier);
+}
 function deptAgg() { return groupBy(activeOrders(), o => o.dept); }
 function ownerAgg() { return groupBy(activeOrders(), o => o.owner); }
 function monthTrend(n) {
@@ -2839,12 +2847,11 @@ function render(preserveOrdersScroll = false) {
   if ((UI.route === 'users' || UI.route === 'logs') && !(window.WBAUTH && (WBAUTH.profile || {}).role === 'admin')) { UI.route = isModuleAccount() ? moduleRouteId('ledger') : 'dashboard'; try { history.replaceState(null, '', '#/' + UI.route); } catch (e) {} }
   document.getElementById('nav').innerHTML = navHTML();
   document.getElementById('tabbar').innerHTML = tabbarHTML();
-  const serverFullPending = typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof needsLegacyFullRoute === 'function'
-    && needsLegacyFullRoute(UI.route) && !WBSERVER.fullLoaded;
-  if (serverFullPending) {
-    if (!WBSERVER.fullLoading && typeof loadLegacyFullOrders === 'function') loadLegacyFullOrders();
-    document.getElementById('view').innerHTML = typeof legacyLoadingHTML === 'function'
-      ? legacyLoadingHTML() : '<div class="card"><div class="card-body">正在加载完整数据…</div></div>';
+  const srvViewState = typeof serverRouteStatus === 'function' ? serverRouteStatus(UI.route) : null;
+  if (srvViewState && srvViewState.state !== 'ready') {
+    document.getElementById('view').innerHTML = srvViewState.state === 'error'
+      ? (typeof serverViewErrorHTML === 'function' ? serverViewErrorHTML(UI.route, srvViewState.message) : '<div class="card"><div class="card-body">加载失败：' + esc(srvViewState.message) + '</div></div>')
+      : (typeof serverViewLoadingHTML === 'function' ? serverViewLoadingHTML(UI.route) : '<div class="card"><div class="card-body">正在加载…</div></div>');
   } else {
     const fn = VIEWS[UI.route] || VIEWS.dashboard;
     document.getElementById('view').innerHTML = fn();
@@ -3094,6 +3101,11 @@ function matchLedgerSearch(row, query) {
   return fields.some(k=>String(row[k] || '').toLowerCase().includes(q));
 }
 function updateSearchResults(key) {
+  if (key === 'supplier' && typeof WBSERVER !== 'undefined' && WBSERVER.enabled && UI.route === 'supplier') {
+    const st = listPaging['srv-supplier']; if (st) st.page = 1;
+    if (typeof loadServerSuppliers === 'function') loadServerSuppliers(true, { render: true, partial: true }).catch(() => {});
+    return;
+  }
   const routes={supplier:'supplier',projects:'base',apply:'apply',ledger:'ledger'};
   const ids={supplier:'supplierResults',projects:'projectResults',apply:'applyResults',ledger:'ledgerResults'};
   const target=document.getElementById(ids[key]);
@@ -3171,9 +3183,12 @@ async function keepPagerPosition(key, action) {
 
 function refreshPagedList(key) {
   if (String(key || '').startsWith('srv-')) {
-    if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof loadServerLedger === 'function') {
+    if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+      const r = String(key).slice(4);
       render(true);
-      loadServerLedger(true, { render: true }).catch(() => {});
+      if ((r === 'orders' || /^purchaseModule\d$/.test(r)) && typeof loadServerLedger === 'function') {
+        loadServerLedger(true, { render: true }).catch(() => {});
+      }
     }
     return;
   }
@@ -3606,6 +3621,47 @@ VIEWS.ledger = function () {
    11. 视图：预警中心
    ============================================================ */
 VIEWS.warn = function () {
+  if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+    const slot = serverViewSlot('warn');
+    const d = (slot && slot.data) || { rows: [], total: 0, page: 1, pages: 1, size: 10, start: 0, counts: {} };
+    const f = UI.warnFilter || 'all', ct = d.counts || {};
+    const c0 = num(ct.over), c1 = num(ct.late), c2 = num(ct.warn80), c3 = num(ct.near), c4 = num(ct.comp), c5 = num(ct.pause);
+    const tabs = [{ k: 'all', n: '全部', c: num(ct.all) }, { k: 'over', n: '预算超支', c: c0 }, { k: 'late', n: '日期超期', c: c1 },
+      { k: 'warn80', n: '预算警戒', c: c2 }, { k: 'near', n: '即将到期', c: c3 }, { k: 'comp', n: '合规缺件', c: c4 }, { k: 'pause', n: '暂停中', c: c5 }];
+    const pg = { rows: d.rows || [], total: d.total, page: d.page, pages: d.pages, size: d.size, start: d.start };
+    return `
+  <div class="page-head">
+    <div><h2>预警中心</h2></div>
+    <div class="sp"><button class="btn" data-act="exportWarn">导出预警清单</button></div>
+  </div>
+  <div class="grid g3" style="margin-bottom:14px">
+    <div class="card kpi k-danger"><div class="lbl">需立即处理</div><div class="val">${c0 + c1}<small>条</small></div>
+      <div class="foot">预算超支 ${c0} · 日期超期 ${c1}</div></div>
+    <div class="card kpi k-warn"><div class="lbl">关注中</div><div class="val">${c2 + c3}<small>条</small></div>
+      <div class="foot">预算警戒 ${c2} · 3 天内到期 ${c3}</div></div>
+    <div class="card kpi k-purple"><div class="lbl">合规与暂停</div><div class="val">${c4 + c5}<small>条</small></div>
+      <div class="foot">缺询价表 ${c4} · 暂停 ${c5}</div></div>
+  </div>
+  <div class="tabs">${tabs.map(t => `<div class="tab ${f === t.k ? 'on' : ''}" data-act="warnTab" data-k="${t.k}">${t.n}（${t.c}）</div>`).join('')}</div>
+  <div>
+  ${pg.rows.length ? pg.rows.map(w => `
+    <div class="warn-item ${w.lv}">
+      <div class="ico" style="background:${w.tone === 'red' ? 'var(--danger-l)' : w.tone === 'amber' ? 'var(--warn-l)' : 'var(--purple-l)'};color:${w.tone === 'red' ? 'var(--danger)' : w.tone === 'amber' ? 'var(--warn)' : 'var(--purple)'}">${w.icon}</div>
+      <div class="txt">
+        <div class="tt"><span>${esc(w.title)}</span>
+          <span class="pill ${w.tone === 'red' ? 'p-red' : w.tone === 'amber' ? 'p-amber' : 'p-purple'}">${esc(w.badge)}</span></div>
+        <div class="ds">${esc(w.desc)}</div>
+        ${w.kind === 'budget' ? `<div class="bar ${w.pct >= 100 ? 'red' : 'amber'}" style="margin-top:7px;max-width:320px"><span style="width:${Math.min(100, w.pct)}%"></span></div>` : ''}
+      </div>
+      <div class="act">
+        ${w.kind === 'date' ? `<button class="btn sm" data-act="quickDone" data-id="${w.orderId}" data-k="${w.actKey}">${esc(w.quick)}</button>` : ''}
+        ${w.kind === 'budget' ? `<button class="btn sm" data-act="viewProject" data-code="${esc(w.code)}">查看项目</button>` : ''}
+        ${(w.kind === 'compliance' || w.kind === 'pause') ? `<button class="btn sm" data-act="editOrder" data-id="${w.orderId}">去处理</button>` : ''}
+      </div>
+    </div>`).join('') : '<div class="card"><div class="empty"><span class="big">✓</span>当前无此类预警</div></div>'}
+  </div>
+  ${listPager("srv-warn", pg)}`;
+  }
   const all = allWarnings(), f = UI.warnFilter;
   const pass = w => f === 'all' ? true
     : f === 'over' ? (w.kind === 'budget' && w.pri === 0)
@@ -3680,6 +3736,44 @@ VIEWS.acceptance = function () {
 };
 
 VIEWS.archive = function () {
+  if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+    const cell = v => v === '有' ? pill('有', 'p-green') : '<span class="pill p-red">缺</span>';
+    const slot = serverViewSlot('archive');
+    const d = (slot && slot.data) || { rows: [], total: 0, bad: 0, threshold: num(DB.settings.inquiryThreshold), page: 1, pages: 1, size: 10, start: 0 };
+    const pg = { rows: d.rows || [], total: d.total, page: d.page, pages: d.pages, size: d.size, start: d.start };
+    return `
+  <div class="page-head">
+    <div><h2>归档资料完整性核查</h2></div>
+    <div class="sp">
+      <label class="check"><input type="checkbox" data-act="archiveOnly" ${UI.archiveOnly ? 'checked' : ''}>只看缺失</label>
+      <button class="btn" data-act="exportArchive">导出核查表</button>
+    </div>
+  </div>
+  <div class="sec-note">规则：金额 &gt; ${money(num(d.threshold) || num(DB.settings.inquiryThreshold))} 必须附<b>询价对比表</b>；框架协议必须填<b>采购合同编号</b>；所有单据建议附<b>报价单</b>。当前 <b>${num(d.bad)}</b> 张单据存在缺件。</div>
+  <div class="card"><div class="card-body" style="padding-top:16px">
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr>${exportCheckHead('archive', pg.rows, r => r.id)}<th>采购申请单编号</th><th>采购内容</th><th>供应商</th><th class="num">节点金额</th>
+          <th>报价单</th><th>询价对比表</th><th>合同编号</th><th>结论</th><th style="width:76px">操作</th></tr></thead>
+        <tbody>
+        ${pg.rows.length ? pg.rows.map(o => `<tr>
+          ${exportCheckCell('archive', o.id, o.reqNo)}
+          <td>${esc(o.reqNo)}</td>
+          <td style="white-space:normal;max-width:230px">${esc(o.content)}</td>
+          <td style="white-space:normal;max-width:160px">${esc(o.supplier || '—')}</td>
+          <td class="num">${money(o.nodeAmount)}</td>
+          <td>${cell(o.hasQuote)}</td>
+          <td>${cell(o.hasInquiry)}</td>
+          <td>${o.contractNo ? pill('已填', 'p-green') : '<span class="pill p-grey">未填</span>'}</td>
+          <td>${o._at.ok ? pill('齐全', 'p-green') : pill('缺 ' + o._at.miss.join('、'), 'p-red')}</td>
+          <td><button class="btn sm ghost" data-act="editOrder" data-id="${o.id}">补录</button></td>
+        </tr>`).join('') : `<tr><td colspan="10"><div class="empty"><span class="big">✓</span>全部单据附件齐全</div></td></tr>`}
+        </tbody>
+      </table>
+    </div>
+    ${listPager("srv-archive", pg)}
+  </div></div>`;
+  }
   let rows = DB.orders.filter(o => o.fulfillStatus !== '终止').map(o => Object.assign(rowCalc(o), { _at: attachMiss(o) }));
   const bad = rows.filter(r => !r._at.ok).length;
   if (UI.archiveOnly) rows = rows.filter(r => !r._at.ok);
@@ -3724,6 +3818,46 @@ VIEWS.archive = function () {
    13. 视图：供应商档案
    ============================================================ */
 VIEWS.supplier = function () {
+  if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+    const slot = serverViewSlot('supplier');
+    const d = (slot && slot.data) || { rows: [], total: 0, page: 1, pages: 1, size: 10, start: 0, all_count: 0, total_amount: 0, top3_amount: 0 };
+    const allCount = num(d.all_count), total = num(d.total_amount), top3 = num(d.top3_amount);
+    const pg = { rows: d.rows || [], total: d.total, page: d.page, pages: d.pages, size: d.size, start: d.start };
+    return `
+  <div class="page-head">
+    <div><h2>供应商档案</h2></div>
+    <div class="sp"><button class="btn" data-act="exportSupplier">导出供应商表</button></div>
+  </div>
+  <div class="grid g3" style="margin-bottom:14px">
+    <div class="card kpi"><div class="lbl">合作供应商</div><div class="val">${allCount}<small>家</small></div><div class="foot">不含已终止单据</div></div>
+    <div class="card kpi k-ok"><div class="lbl">累计成交额</div><div class="val">${wan(total)}<small>万元</small></div><div class="foot">含税节点金额</div></div>
+    <div class="card kpi k-purple"><div class="lbl">TOP3 集中度</div><div class="val">${total ? (top3 / total * 100).toFixed(1) : '0'}<small>%</small></div><div class="foot">头部三家金额占比</div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>供应商明细</h3>
+      <div class="sp"><input type="search" data-act="supSearch" value="${esc(UI.supSearch || '')}" placeholder="搜索供应商"
+        style="height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:13px"></div></div>
+    <div id="supplierResults" class="card-body">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr>${exportCheckHead('supplier', pg.rows, s => s.name)}<th>#</th><th>供应商名称</th><th class="num">累计成交额</th><th class="num">订单数</th><th>最近合作</th><th style="width:72px">操作</th></tr></thead>
+          <tbody>
+          ${pg.rows.length ? pg.rows.map((s, i) => `<tr>
+            ${exportCheckCell('supplier', s.name, s.name)}
+            <td style="color:var(--muted2)">${pg.start + i + 1}</td>
+            <td style="font-weight:500;white-space:normal;max-width:280px">${esc(s.name)}</td>
+            <td class="num">${money(s.amount)}</td>
+            <td class="num">${s.count}</td>
+            <td>${esc(s.last || '—')}</td>
+            <td><button class="btn sm ghost" data-act="supDetail" data-name="${esc(s.name)}">明细</button></td>
+          </tr>`).join('') : `<tr><td colspan="7"><div class="empty"><span class="big">◈</span>暂无供应商数据</div></td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      ${listPager("srv-supplier", pg)}
+    </div>
+  </div>`;
+  }
   const q = (UI.supSearch || '').toLowerCase();
   const all = supplierAgg();
   const list = all.filter(s => !q || s.name.toLowerCase().includes(q));
@@ -3771,11 +3905,15 @@ VIEWS.supplier = function () {
    ============================================================ */
 VIEWS.todo = function () {
   const scopedOrders = analysisScopeOrders();
-  const owners = [...new Set(scopedOrders.map(o => o.owner).filter(Boolean))];
+  const srvMode = typeof WBSERVER !== 'undefined' && WBSERVER.enabled;
+  const followSlot = srvMode ? serverViewSlot('todo') : null;
+  const followData = srvMode ? ((followSlot && followSlot.data) || { rows: [], total: 0, page: 1, pages: 1, size: 10, start: 0 }) : null;
   const todos = DB.todos.filter(todoVisibleToCurrentUser).slice().sort((a, b) => Number(a.done) - Number(b.done) || String(a.due).localeCompare(String(b.due)));
   const todoPage = listPage("todo",todos);
-  const pending = scopedOrders.filter(o => o.fulfillStatus !== '终止' && !isFinished(o));
-  const followPage = listPage("follow",pending);
+  const pending = srvMode ? followData.rows : scopedOrders.filter(o => o.fulfillStatus !== '终止' && !isFinished(o));
+  const pendingCount = srvMode ? num(followData.total) : pending.length;
+  const owners = srvMode ? [...new Set(followData.rows.map(o => o.owner || '未分配'))] : [...new Set(scopedOrders.map(o => o.owner).filter(Boolean))];
+  const followPage = srvMode ? { rows: followData.rows, total: followData.total, page: followData.page, pages: followData.pages, size: followData.size, start: followData.start } : listPage("follow",pending);
   return `
   <div class="page-head">
     <div><h2>待办与跟进</h2></div>
@@ -3812,10 +3950,10 @@ VIEWS.todo = function () {
     </div>
   </div>
   <div class="card">
-    <div class="card-head"><h3>按负责人聚合的待跟进单据</h3><span class="sub">${pending.length} 张未完结</span></div>
+    <div class="card-head"><h3>按负责人聚合的待跟进单据</h3><span class="sub">${pendingCount} 张未完结</span></div>
     <div class="card-body">
       ${owners.map(ow => {
-    const os = followPage.rows.filter(o => o.owner === ow);
+    const os = followPage.rows.filter(o => (o.owner || '未分配') === ow);
     if (!os.length) return '';
     return `<div style="margin-bottom:16px">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
@@ -3838,7 +3976,7 @@ VIEWS.todo = function () {
       </div>`;
   }).join('') || '<div class="empty">暂无待跟进单据</div>'}
     </div>
-    ${listPager("follow",followPage)}
+    ${listPager(srvMode ? "srv-todo" : "follow", followPage)}
   </div>`;
 };
 /* ============================================================
@@ -3849,6 +3987,9 @@ VIEWS.base = function () {
   const projs = DB.projects.filter(p => !q || (p.code + p.name + p.presale).toLowerCase().includes(q))
     .slice().sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'zh-CN', { numeric: true, sensitivity: 'base' }));
   const pg = listPage("projects",projs);
+  const baseOv = (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) ? WBSERVER.baseOverview : null;
+  const orderTotalCard = baseOv ? num(baseOv.orders_total) : DB.orders.length;
+  const termCard = baseOv ? num(baseOv.terminated) : DB.orders.filter(o => o.fulfillStatus === '终止').length;
   const totalBudget = DB.projects.reduce((s, p) => s + budgetOf(p), 0);
   const totalFixed = DB.projects.reduce((s, p) => s + fixedOf(p.code), 0);
   const totalOrderBudget = DB.projects.reduce((s, p) => s + orderBudgetOf(p.code), 0);
@@ -3872,8 +4013,8 @@ VIEWS.base = function () {
       <div class="foot">定点金额合计 ${wan(totalFixed)} 万元</div></div>
     <div class="card kpi k-purple"><div class="lbl">采购单预算占用率</div><div class="val">${pct(totalOrderBudget, totalBudget).toFixed(1)}<small>%</small></div>
       <div class="foot">采购单预算合计 ${wan(totalOrderBudget)} 万元</div></div>
-    <div class="card kpi"><div class="lbl">单据总数</div><div class="val">${DB.orders.length}<small>张</small></div>
-      <div class="foot">已终止 ${DB.orders.filter(o => o.fulfillStatus === '终止').length} 张</div></div>
+    <div class="card kpi"><div class="lbl">单据总数</div><div class="val">${orderTotalCard}<small>张</small></div>
+      <div class="foot">已终止 ${termCard} 张</div></div>
   </div>
 
   <div class="card" style="margin-bottom:14px">
@@ -4446,7 +4587,10 @@ function handleAct(act, el, e) {
       UI.orderF = { fulfill: '', cat: '', branch: '', owner: '', dept: '' };
       UI.search = ''; UI.page = 1; render(); break;
     case 'ledgerTab': UI.ledgerTab = d.k; render(); break;
-    case 'warnTab': UI.warnFilter = d.k; render(); break;
+    case 'warnTab':
+      UI.warnFilter = d.k;
+      if (listPaging['srv-warn']) listPaging['srv-warn'].page = 1;
+      render(); break;
     case 'quickAdd':
       collectQuickDraft(); quickDraft().push({key:'all',op:'包含',value:''}); render(true); break;
     case 'quickRemove':
@@ -4514,6 +4658,16 @@ function handleAct(act, el, e) {
     }
     case 'saveOrder': { savePurchaseGrid(d); break; }
     case 'quickDone': {
+      if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof mutateServerOrder === 'function') {
+        const msg = d.k === 'actArrive' ? '已标记今日到货' : d.k === 'actAccept' ? '已标记今日验收' : '已标记今日付款';
+        mutateServerOrder(d.id, o => {
+          o[d.k] = today();
+          if (d.k === 'actArrive' && o.stockStatus === '待到货') o.stockStatus = '已入库';
+          if (d.k === 'actPay' && o.fulfillStatus !== '终止') o.fulfillStatus = '结束';
+          return true;
+        }, msg).then(() => { const r = document.getElementById('modalRoot'); if (r && r.classList.contains('on')) closeModal(); });
+        break;
+      }
       const o = DB.orders.find(x => x.id === d.id);
       if (!o) break;
       o[d.k] = today();
@@ -4553,6 +4707,7 @@ function handleAct(act, el, e) {
       break;
     }
     case 'viewProject': {
+      if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof openProjectDetailServer === 'function') { openProjectDetailServer(d.code); break; }
       const p = DB.projects.find(x => x.code === d.code);
       if (!p) break;
       const os = DB.orders.filter(o => o.projectCode === p.code);
@@ -4571,6 +4726,7 @@ function handleAct(act, el, e) {
     }
     case 'supDetail': {
       const name = d.name;
+      if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof openSupplierDetailServer === 'function') { openSupplierDetailServer(name); break; }
       const os = analysisScopeOrders().filter(o => o.supplier === name).sort((a, b) => String(b.reqDate).localeCompare(String(a.reqDate)));
       openModal(`<div class="modal-head"><h3>${esc(name)}</h3><button class="x" data-act="closeModal">×</button></div>
         <div class="modal-body">
@@ -4586,7 +4742,11 @@ function handleAct(act, el, e) {
         </div>`, '');
       break;
     }
-    case 'archiveOnly': UI.archiveOnly = el.checked; render(); break;
+    case 'archiveOnly':
+      UI.archiveOnly = el.checked;
+      if (listPaging['srv-archive']) listPaging['srv-archive'].page = 1;
+      if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) { const s = serverViewSlot('archive'); s.key = ''; s.data = null; s.error = ''; }
+      render(); break;
     case 'todoToggle': {
       const t = DB.todos.find(x => x.id === d.id); if (t && todoVisibleToCurrentUser(t)) t.done = el.checked;
       save(); break;
@@ -4613,9 +4773,17 @@ function handleAct(act, el, e) {
     case 'exportApply': exportApplyXLS(); break;
     case 'exportLedger': exportLedgerXLS(UI.ledgerTab); break;
     case 'exportAllLedger': exportAllLedgerXLS(); break;
-    case 'exportWarn': exportWarnXLS(); break;
-    case 'exportSupplier': exportSupplierXLS(); break;
-    case 'exportArchive': exportArchiveXLS(); break;
+    case 'retryServerView': {
+      if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+        const s = serverViewSlot(UI.route);
+        s.key = ''; s.data = null; s.error = ''; s.errorMsg = ''; s.inflight = null;
+      }
+      render(true);
+      break;
+    }
+    case 'exportWarn': if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof exportWarnServer === 'function') exportWarnServer(el); else exportWarnXLS(); break;
+    case 'exportSupplier': if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof exportSupplierServer === 'function') exportSupplierServer(); else exportSupplierXLS(); break;
+    case 'exportArchive': if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled && typeof exportArchiveServer === 'function') exportArchiveServer(); else exportArchiveXLS(); break;
     case 'exportJSON': exportJSON(); break;
     case 'importJSON': importJSON(); break;
     case 'importExcel': importExcel(); break;
@@ -5152,8 +5320,21 @@ function bindGlobal() {
       return;
     }
     if (act === 'projInput' || act === 'nodeAmount') { refreshBudgetHint(); return; }
+    if (act === 'retryServerView' || act === 'retryLedger') {
+      if (typeof WBSERVER !== 'undefined' && WBSERVER.enabled) {
+        if (act === 'retryLedger') {
+          WBSERVER.ledgerError = '';
+        } else {
+          const s = serverViewSlot(UI.route);
+          s.key = ''; s.data = null; s.error = ''; s.errorMsg = ''; s.inflight = null;
+        }
+        render(true);
+        if (typeof loadServerRouteData === 'function' && serverRouteIsServerized(UI.route)) loadServerRouteData(UI.route, false, { render: true }).catch(() => {});
+      }
+      return;
+    }
     if (['slice', 'oFilter', 'ledgerTab', 'warnTab', 'sel', 'selAll', 'archiveOnly', 'todoToggle'].includes(act)) {
-      if (act === 'ledgerTab' || act === 'warnTab') { UI[act === 'ledgerTab' ? 'ledgerTab' : 'warnFilter'] = el.dataset.k; render(); return; }
+      if (act === 'ledgerTab' || act === 'warnTab') { UI[act === 'ledgerTab' ? 'ledgerTab' : 'warnFilter'] = el.dataset.k; if (act === 'warnTab' && listPaging['srv-warn']) listPaging['srv-warn'].page = 1; render(); return; }
       handleAct(act, el, e);
     }
   });
@@ -5333,8 +5514,20 @@ function __ensureUsedBudgetMap(){
  });
  __usedBudgetMap=map;__usedBudgetCacheRev=rev;return map;
 }
+let __serverBaseRef=null,__serverBaseMap=null;
+function __serverBaseMetrics(){
+ if(typeof WBSERVER==='undefined'||!WBSERVER.enabled||!WBSERVER.baseOverview)return null;
+ const ov=WBSERVER.baseOverview;
+ if(!ov||!Array.isArray(ov.projects))return null;
+ if(__serverBaseRef===ov)return __serverBaseMap;
+ const map=new Map();
+ ov.projects.forEach(p=>{if(p&&p.code!=null)map.set(String(p.code),{fixed:num(p.fixed),orderBudget:num(p.orderBudget),used:num(p.used)});});
+ __serverBaseRef=ov;__serverBaseMap=map;return map;
+}
 function usedOf(code){
  if(!code)return 0;
+ const sm=__serverBaseMetrics();
+ if(sm)return (sm.get(String(code))||{}).used||0;
  return __ensureUsedBudgetMap().get(String(code))||0;
 }
 let __budgetMetricCacheRev='',__budgetMetrics=null;
@@ -5360,10 +5553,14 @@ function __ensureBudgetMetrics(){
 }
 function fixedOf(code){
  if(!code)return 0;
+ const sm=__serverBaseMetrics();
+ if(sm)return (sm.get(String(code))||{}).fixed||0;
  return __ensureBudgetMetrics().fixed.get(String(code))||0;
 }
 function orderBudgetOf(code){
  if(!code)return 0;
+ const sm=__serverBaseMetrics();
+ if(sm)return (sm.get(String(code))||{}).orderBudget||0;
  return __ensureBudgetMetrics().orderBudget.get(String(code))||0;
 }
 const purchaseView={year:'',month:'',dashYear:String(new Date().getFullYear()),dashMonth:String(new Date().getMonth()+1),dashDimension:'year',selected:new Set(),ledgerSelected:new Set(),sortKey:'',sortDir:''};
@@ -5830,6 +6027,26 @@ function purchaseAcceptanceRows(todayOnly){
  return purchaseItemRows(purchaseScopeOrders()).filter(r=>todayOnly?String(r.acceptanceCompletedAt||'').slice(0,10)===today():r.makeAcceptance!=='是');
 }
 function purchaseAcceptanceView(todayOnly){
+ const srvMode=typeof WBSERVER!=='undefined'&&WBSERVER.enabled;
+ const route=todayOnly?'purchaseToday':'acceptance';
+ if(srvMode){
+   const slot=serverViewSlot(route),d=(slot&&slot.data)||{rows:[],total:0,page:1,pages:1,size:10,start:0};
+   const pg={rows:d.rows||[],total:d.total,page:d.page,pages:d.pages,size:d.size,start:d.start};
+   const pageKeys=pg.rows.map(r=>r.orderId+'|'+r.itemId);
+   const checked=pageKeys.filter(k=>purchaseView.selected.has(k)).length;
+   const all=pageKeys.length>0&&checked===pageKeys.length;
+   return '<div class="page-head"><div><h2>'+(todayOnly?'今日验收':'验收单')+'</h2></div><div class="sp">'+
+   '<button class="btn" data-pg-action="acceptExport">批量导出</button>'+
+   (todayOnly?'':'<button class="btn" data-pg-action="bulk">批量修改</button>')+'</div></div>'+
+   '<div class="card"><div class="card-head"><h3>'+num(d.total)+' 项物料</h3><span class="sub">已勾选 '+purchaseView.selected.size+' 项</span></div><div class="tbl-wrap orders-ledger-wrap acceptance-wrap"><table class="tbl orders-ledger acceptance-ledger"><thead><tr><th class="sticky-check"><input type="checkbox" data-pg-check-all="acceptance" aria-label="全选当前页" '+(all?'checked':'')+'></th><th>申请单编号</th><th>物料</th><th>供应商</th><th class="num">节点金额合计</th><th>制作验收单</th><th class="sticky-op">操作</th></tr></thead><tbody>'+
+   pg.rows.map(r=>{
+     const k=r.orderId+'|'+r.itemId,done=r.makeAcceptance==='是';
+     const buttons='<button class="btn sm" data-act="editOrder" data-id="'+esc(r.orderId)+'">编辑</button>'+
+       (!todayOnly&&!done?'<button class="btn sm accept" data-pg-action="acceptItem" data-order="'+esc(r.orderId)+'" data-item="'+esc(r.itemId)+'">验收</button>':'');
+     return '<tr><td class="sticky-check"><input type="checkbox" data-pg-check="'+esc(k)+'" data-pg-scope="acceptance" aria-label="选择此行" '+(purchaseView.selected.has(k)?'checked':'')+'></td><td>'+esc(r.reqNo||'—')+'</td><td>'+esc(r.content||'—')+'</td><td>'+esc(r.supplier||'—')+'</td><td class="num">'+money(r.nodeAmount)+'</td><td>'+esc(r.makeAcceptance||'待选择')+'</td><td class="sticky-op"><div class="row-actions">'+buttons+'</div></td></tr>';
+   }).join('')+
+   (!pg.rows.length?'<tr><td colspan="7"><div class="empty">暂无记录</div></td></tr>':'')+'</tbody></table></div>'+listPager('srv-'+route,pg)+'</div>';
+ }
  const key=todayOnly?'purchaseToday':'acceptance',rows=purchaseAcceptanceRows(todayOnly),pg=listPage(key,rows);
  const pageKeys=pg.rows.map(r=>r.orderId+'|'+r.itemId);
  const checked=pageKeys.filter(k=>purchaseView.selected.has(k)).length;
@@ -5903,6 +6120,22 @@ function openOrderForm(id,preset){
    document.getElementById('pgLoad').onclick=()=>ProcureGrid.loadDraft();
  }catch(e){document.getElementById('gridStatus').textContent='表格打开失败：'+e.message}
 }
+async function ensureProjectsForOrder(o){
+ if(!o)return;
+ const seen=new Set();
+ for(const it of orderItems(o)){
+  const code=String(it.projectCode||o.projectCode||'').trim();
+  if(!code||seen.has(code))continue;
+  seen.add(code);
+  if((DB.projects||[]).some(p=>String(p.code||'').trim()===code))continue;
+  const presale=String(it.presaleNo||o.presaleNo||'').trim();
+  const name=String(it.projectName||o.projectName||code).trim()||code;
+  DB.projects.push({code,presale,name,budget:0,actual:0});
+  if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled&&typeof serverRpc==='function'){
+    try{await serverRpc('wb_ensure_project',{p_code:code,p_presale:presale,p_name:name});}catch(e){console.warn('[ensure-project]',e.message);}
+  }
+ }
+}
 function savePurchaseGrid(d){
  const admin=isAdmin(),myMod=moduleOf();
  if(!admin&&!myMod){toast('当前账号未分配业务模块');return}
@@ -5920,12 +6153,20 @@ function savePurchaseGrid(d){
  const idx=DB.orders.findIndex(o=>o.id===data.id),old=idx>=0?DB.orders[idx]:null;
  if(!admin&&old&&(old.businessModule!==myMod||yearOf(old.orderDate)!==CURRENT_YEAR())){toast('只能修改所属模块本年度的采购单');return}
  const normalized=mkOrder(data);
- const commit=()=>{
+ const finish=()=>{
    const idxNow=DB.orders.findIndex(o=>o.id===normalized.id),oldNow=idxNow>=0?DB.orders[idxNow]:null;
    normalized.items.forEach(it=>{const prior=oldNow?.items.find(x=>x.id===it.id);if(it.makeAcceptance==='是'&&prior?.makeAcceptance!=='是'&&!it.acceptanceCompletedAt)it.acceptanceCompletedAt=new Date().toISOString()});
    if(idxNow<0)DB.orders.push(normalized);else DB.orders[idxNow]=normalized;
    normalized.items.forEach(it=>{if(it.supplier)ensureSupplier(it.supplier,true)});
    save();closeModal();toast('采购单已保存，台账已更新');
+ };
+ const commit=()=>{
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled&&typeof serverRpc==='function'){
+     ensureProjectsForOrder(normalized).then(finish,finish);
+   }else{
+     ensureProjectsForOrder(normalized);
+     finish();
+   }
  };
  if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled){
    const checkUrl='/rest/v1/wb_orders?select=id&deleted=eq.false&data->>reqNo=eq.'+encodeURIComponent(String(normalized.reqNo).trim())+'&limit=3';
@@ -6117,8 +6358,21 @@ document.addEventListener('click',e=>{
  }
  if(act==='acceptItem'){
    if(!canEdit()){toast('只读账号无验收权限');return;}
-   const o=DB.orders.find(x=>x.id===b.dataset.order);
-   const it=o&&orderItems(o).find(x=>x.id===b.dataset.item);
+   const orderId=b.dataset.order,itemId=b.dataset.item;
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled&&typeof mutateServerOrder==='function'){
+     purchaseView.selected.delete(orderId+'|'+itemId);
+     mutateServerOrder(orderId,o=>{
+       const it=orderItems(o).find(x=>x.id===itemId);
+       if(!it)return false;
+       const now=new Date().toISOString();
+       it.makeAcceptance='是';it.acceptanceCompletedAt=now;
+       if(orderItems(o).length===1){o.makeAcceptance='是';o.acceptanceCompletedAt=now;}
+       return true;
+     },'已验收，物料已进入今日验收');
+     return;
+   }
+   const o=DB.orders.find(x=>x.id===orderId);
+   const it=o&&orderItems(o).find(x=>x.id===itemId);
    if(!o||!it){toast('未找到对应物料');return;}
    if(!isAdmin()&&(!isModuleAccount()||o.businessModule!==moduleOf()||yearOf(o.orderDate)!==CURRENT_YEAR())){toast('只能验收所属模块本年度的物料');return;}
    const now=new Date().toISOString();
@@ -6135,6 +6389,7 @@ document.addEventListener('click',e=>{
  if(act==='bulkDeleteLedger'){bulkDeleteLedgerModal();return;}
  if(act==='confirmBulkDeleteLedger'){confirmBulkDeleteLedger();return;}
  if(act==='acceptExport'){
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled&&typeof exportAcceptanceServer==='function'){exportAcceptanceServer(UI.route==='purchaseToday',b);return;}
    const rows=purchaseAcceptanceRows(UI.route==='purchaseToday');
    const available=new Set(rows.map(r=>r.orderId+'|'+r.itemId));
    const chosen=new Set([...purchaseView.selected].filter(k=>available.has(k)));
@@ -6148,6 +6403,10 @@ document.addEventListener('click',e=>{
    if(!Object.keys(fields).length){toast('请选择要修改的字段');return}
    if('makeAcceptance' in fields&&!fields.makeAcceptance){toast('请选择是否制作验收单');return}
    if(!confirm('确认修改所选 '+purchaseView.selected.size+' 项物料？'))return;
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled&&typeof applyAcceptanceBulkServer==='function'){
+     applyAcceptanceBulkServer(fields,new Set(purchaseView.selected));
+     return;
+   }
    const now=new Date().toISOString();
    DB.orders.forEach(o=>o.items.forEach(it=>{
      if(!purchaseView.selected.has(o.id+'|'+it.id))return;
@@ -6157,6 +6416,21 @@ document.addEventListener('click',e=>{
    purchaseView.selected.clear();save();closeModal();toast('批量修改完成');
  }
 });
+function serverLegacyNotice(title,desc){
+ return '<div class="page-head"><div><h2>'+esc(title)+'</h2><p class="sub">'+esc(desc)+'</p></div><div class="sp"><button class="btn primary" data-act="nav" data-id="orders">前往总台账</button></div></div>'+
+ '<div class="card"><div class="empty">该视图已并入统一的总台账（服务端分页）。请在总台账中使用筛选、搜索、排序、导出与批量删除。</div></div>';
+}
+if(typeof VIEWS!=='undefined'){
+ const __origApply=VIEWS.apply,__origLedger=VIEWS.ledger;
+ VIEWS.apply=function(){
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled)return serverLegacyNotice('01采购申请','原采购申请视图已并入总台账，数据保持同步。');
+   return __origApply?__origApply.apply(this,arguments):'';
+ };
+ VIEWS.ledger=function(){
+   if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled)return serverLegacyNotice('采购台账（旧版）','原派生台账视图已并入总台账，服务端分页展示。');
+   return __origLedger?__origLedger.apply(this,arguments):'';
+ };
+}
 
 /* ============================================================
    服务端数据层：服务端分页 / 服务端汇总 / 增量同步
@@ -6176,12 +6450,14 @@ const WBSERVER = {
   ledgerInflight: null,
   warn: null,
   warnCount: 0,
+  views: {},
+  baseOverview: null,
   pageIds: new Set(),
   fullLoaded: false,
   fullLoading: false
 };
 
-const WB_FAST_ROUTES = ['dashboard', 'orders', 'users', 'logs'];
+const WB_FAST_ROUTES = ['dashboard', 'orders', 'users', 'logs', 'apply', 'ledger', 'warn', 'archive', 'acceptance', 'purchaseToday', 'supplier', 'todo', 'base'];
 
 function isServerFastRoute(route) {
   const r = route || UI.route;
@@ -6469,9 +6745,10 @@ async function loadAllServer(meta) {
       serverRpc('wb_dashboard_summary', summaryParams),
       serverRpc('wb_warning_summary', warnParams),
       serverRpc('wb_ledger_page', ledgerRpcBody(ledgerParams)),
-      fetchSuppliers().catch(() => null)
+      fetchSuppliers().catch(() => null),
+      serverRpc('wb_base_overview', {}).catch(() => null)
     ]);
-    const yearsRes = results[0], summaryRes = results[1], warnRes = results[2], ledgerRes = results[3], supplierRows = results[4];
+    const yearsRes = results[0], summaryRes = results[1], warnRes = results[2], ledgerRes = results[3], supplierRows = results[4], baseRes = results[5];
     if (!yearsRes || !Array.isArray(yearsRes.years) || !summaryRes || summaryRes.error || !warnRes || warnRes.error || !ledgerRes || ledgerRes.error) {
       WBSERVER.enabled = false;
       return false;
@@ -6503,6 +6780,12 @@ async function loadAllServer(meta) {
     WBSERVER.warn = warnRes;
     WBSERVER._warnKey = JSON.stringify(warnParams);
     WBSERVER.warnCount = Number(warnRes.all) || 0;
+    WBSERVER.views = {};
+    WBSERVER.baseOverview = (baseRes && !baseRes.error) ? baseRes : null;
+    if (WBSERVER.baseOverview) {
+      const bs = serverViewSlot('base');
+      bs.key = 'base'; bs.data = WBSERVER.baseOverview; bs.error = '';
+    }
     WBSERVER.fullLoaded = false;
     WBSERVER.fullLoading = false;
     syncServerPageOrders(ledgerRes.orders || []);
@@ -6540,20 +6823,33 @@ async function refreshServerAfterWrite() {
       await loadLegacyFullOrders(true);
       return;
     }
-    const jobs = [loadServerWarnings(true, { render: true })];
+    const jobs = [loadServerWarnings(true, { render: true }).catch(() => {})];
     if (serverRouteUsesDashboard()) jobs.push(loadServerSummary(true, { render: false }).catch(() => {}));
     else if (WBSERVER.summary) WBSERVER.summaryKey = '';
     if (serverRouteUsesLedger()) jobs.push(loadServerLedger(true, { render: false }).catch(() => {}));
     else if (WBSERVER.ledger) WBSERVER.ledger = null;
     const supplierRows = await fetchSuppliers().catch(() => null);
     if (supplierRows) applySupplierRows(supplierRows);
+    // 清空验收/预警明细/供应商/待办/归档/基础信息的服务端缓存，按当前路由重新取数
+    Object.keys(WBSERVER.views || {}).forEach(k => {
+      const s = WBSERVER.views[k];
+      if (s && k !== 'base') { s.key = ''; s.data = null; s.error = ''; s.inflight = null; }
+    });
+    if (WBSERVER.baseOverview) {
+      const bs = serverViewSlot('base');
+      bs.key = ''; bs.data = null; bs.error = '';
+      jobs.push(serverRpc('wb_base_overview', {}).then(res => {
+        if (res && !res.error) {
+          WBSERVER.baseOverview = res;
+          const slot = serverViewSlot('base');
+          slot.key = 'base'; slot.data = res; slot.error = '';
+        }
+      }).catch(() => {}));
+    }
+    if (serverRouteIsServerized(UI.route)) jobs.push(loadServerRouteData(UI.route, true, { render: false }).catch(() => {}));
     await Promise.allSettled(jobs);
     lsWrite();
-    if (isServerFastRoute(UI.route)) render(true);
-    else {
-      const nav = document.getElementById('nav');
-      if (nav) nav.innerHTML = navHTML();
-    }
+    render(true);
   } catch (e) {
     console.warn('[server-refresh]', e.message);
   }
@@ -6656,6 +6952,19 @@ async function pollServerChanges() {
       if (!modalOpen) {
         jobs.push(loadServerSummary(true, { render: false }).catch(() => {}));
         jobs.push(loadServerLedger(true, { render: false }).catch(() => {}));
+        if (serverRouteIsServerized(UI.route)) {
+          const curSlot = serverViewSlot(UI.route);
+          curSlot.key = ''; curSlot.data = null; curSlot.error = ''; curSlot.inflight = null;
+          Object.keys(WBSERVER.views || {}).forEach(k => {
+            if (k === UI.route) return;
+            const s = WBSERVER.views[k];
+            if (s) { s.key = ''; s.data = null; s.error = ''; s.inflight = null; }
+          });
+          jobs.push(loadServerRouteData(UI.route, false, { render: false }).catch(() => {}));
+          if (WBSERVER.baseOverview) jobs.push(serverRpc('wb_base_overview', {}).then(r => {
+            if (r && !r.error) { WBSERVER.baseOverview = r; const bs = serverViewSlot('base'); bs.key = 'base'; bs.data = r; }
+          }).catch(() => {}));
+        }
       }
       await Promise.allSettled(jobs);
       if (supplierTouched) lsWrite();
@@ -6690,7 +6999,628 @@ function resetServerStateForLegacy() {
   WBSERVER.ledger = null;
   WBSERVER.summary = null;
   WBSERVER.warn = null;
+  WBSERVER.views = {};
+  WBSERVER.baseOverview = null;
   WBSERVER.pageIds = new Set();
+}
+
+/* ============================================================
+   服务端化的分析/风控/基础信息页面（验收单、今日验收、预警明细、
+   供应商档案、待办跟进、归档核查、基础信息中心）
+   ============================================================ */
+const SERVER_VIEW_ROUTES = ['acceptance', 'purchaseToday', 'warn', 'supplier', 'todo', 'archive', 'base'];
+
+function serverViewSlot(route) {
+  if (!WBSERVER.views) WBSERVER.views = {};
+  return WBSERVER.views[route] || (WBSERVER.views[route] = { key: '', data: null, error: '', errorMsg: '', inflight: null });
+}
+function serverRouteIsServerized(route) {
+  return SERVER_VIEW_ROUTES.indexOf(route) >= 0;
+}
+function serverPageState(route) {
+  const key = 'srv-' + route;
+  const st = listPaging[key] || (listPaging[key] = { page: 1, size: 10 });
+  const page = Math.max(1, parseInt(st.page, 10) || 1);
+  const size = [10, 20, 50, 100].indexOf(Number(st.size)) >= 0 ? Number(st.size) : 10;
+  return { key: key, page: page, size: size, offset: (page - 1) * size };
+}
+function serverScopeParams() {
+  const moduleOnly = !isAdmin();
+  return {
+    year: moduleOnly ? CURRENT_YEAR() : null,
+    module: moduleOnly ? moduleOf() : null
+  };
+}
+function serverViewLoadingHTML(route) {
+  const names = { acceptance: '验收单', purchaseToday: '今日验收', warn: '预警明细', supplier: '供应商档案', todo: '待跟进单据', archive: '归档核查', base: '基础信息' };
+  return '<div class="dash-shell"><div class="srv-loading-card"><div class="srv-spinner"></div><div><b>正在加载' + esc(names[route] || '数据') + '…</b><span>已切换为服务端分页与汇总，仅传输当前页数据。</span></div></div></div>';
+}
+function serverViewErrorHTML(route, msg) {
+  return '<div class="dash-shell"><div class="srv-loading-card"><div><b>数据加载失败</b><span>' + esc(msg || '请检查网络连接后重试') + '</span>'
+    + '<div style="margin-top:10px"><button class="btn primary" data-act="retryServerView">重新加载</button></div></div></div></div>';
+}
+
+function serverWarningObject(row) {
+  const raw = (row && row.raw) || {};
+  const kind = row && row.kind;
+  const settings = (DB && DB.settings) || {};
+  if (kind === 'budget') {
+    const budget = num(raw.budget), fixed = num(raw.fixed), ob = num(raw.orderBudget);
+    const rf = pct(fixed, budget), rb = pct(ob, budget), r = Math.max(rf, rb), peak = Math.max(fixed, ob);
+    const dimDesc = '预算池 ' + money(budget) + ' · 定点金额 ' + money(fixed) + '（' + rf.toFixed(1) + '%）· 采购单预算 ' + money(ob) + '（' + rb.toFixed(1) + '%）';
+    if (num(raw.ratio) >= 100 || r >= 100) {
+      return { pri: 0, lv: 'lv0', kind: 'budget', tone: 'red', icon: '!',
+        title: '项目超支 · ' + (raw.name || raw.code || ''),
+        desc: dimDesc + ' · 超出 ' + money(Math.max(0, peak - budget)),
+        badge: '已超支 +' + money(Math.max(0, peak - budget)), pct: r, code: raw.code || '' };
+    }
+    return { pri: 2, lv: 'lv2', kind: 'budget', tone: 'amber', icon: '▲',
+      title: '预算警戒 · ' + (raw.name || raw.code || ''),
+      desc: dimDesc + ' · 剩余 ' + money(Math.max(0, budget - peak)) + '（' + r.toFixed(1) + '%）',
+      badge: '警戒 ' + r.toFixed(1) + '%', pct: r, code: raw.code || '' };
+  }
+  if (kind === 'date') {
+    const d = num(raw.days), label = raw.label || '';
+    const content = raw.content || '采购单';
+    const desc = (raw.reqNo || '—') + ' · ' + (raw.supplier || '—') + ' · 预计 ' + (raw.eta || '—') + ' · 节点 ' + money(raw.nodeAmount);
+    if (d < 0) {
+      return { pri: 1, lv: 'lv1', kind: 'date', tone: 'red', icon: '⏰',
+        title: content + ' · ' + label + '已超期 ' + Math.abs(d) + ' 天', desc: desc,
+        badge: '已超期 ' + Math.abs(d) + ' 天', orderId: raw.orderId, quick: raw.quick, actKey: raw.actKey, days: d };
+    }
+    return { pri: 3, lv: 'lv3', kind: 'date', tone: 'amber', icon: '◔',
+      title: content + ' · ' + (d === 0 ? label + '今日到期' : label + '剩 ' + d + ' 天'), desc: desc,
+      badge: d === 0 ? '今日到期' : '剩 ' + d + ' 天', orderId: raw.orderId, quick: raw.quick, actKey: raw.actKey, days: d };
+  }
+  if (kind === 'compliance') {
+    const th = num(settings.inquiryThreshold);
+    return { pri: 4, lv: 'lv4', kind: 'compliance', tone: 'purple', icon: '⛊',
+      title: (raw.content || '采购单') + ' · 缺询价对比表',
+      desc: (raw.reqNo || '—') + ' · 节点金额 ' + money(raw.nodeAmount) + ' 超 ' + money(th) + ' 阈值，附件为「' + (raw.hasInquiry || '空') + '」',
+      badge: '缺询价对比表', orderId: raw.orderId };
+  }
+  if (kind === 'pause') {
+    return { pri: 4.5, lv: 'lv4', kind: 'pause', tone: 'purple', icon: '❙❙',
+      title: (raw.content || '采购单') + ' · 已暂停',
+      desc: (raw.reqNo || '—') + ' · ' + (raw.notes || '未填写暂停原因') + ' · 节点 ' + money(raw.nodeAmount),
+      badge: '暂停中', orderId: raw.orderId };
+  }
+  return { pri: 9, lv: 'lv4', kind: kind || 'unknown', tone: 'amber', icon: '?', title: '未知预警', desc: '', badge: '' };
+}
+
+function serverAcceptanceParams(todayOnly) {
+  const route = todayOnly ? 'purchaseToday' : 'acceptance';
+  const ps = serverPageState(route), sc = serverScopeParams();
+  const p = { route: route, year: sc.year, module: sc.module, scope: todayOnly ? 'today' : 'pending', page: ps.page, size: ps.size, offset: ps.offset };
+  p.key = JSON.stringify([route, p.year || '', p.module || '', p.scope, p.page, p.size]);
+  return p;
+}
+async function loadServerAcceptance(todayOnly, force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const route = todayOnly ? 'purchaseToday' : 'acceptance';
+  const slot = serverViewSlot(route);
+  const p = serverAcceptanceParams(todayOnly);
+  if (!force && slot.key === p.key && slot.data) return slot.data;
+  if (!force && slot.error === p.key) return null;
+  if (slot.inflight && slot.inflight.key === p.key) return slot.inflight.promise;
+  const promise = serverRpc('wb_acceptance_page', {
+    p_year: p.year, p_module: p.module, p_scope: p.scope, p_limit: p.size, p_offset: p.offset
+  }).then(res => {
+    if (!res || res.error) throw new Error('验收单加载失败：' + ((res && res.error) || '未知错误'));
+    const total = Number(res.total) || 0;
+    const pages = Math.max(1, Math.ceil(total / p.size));
+    if (total > 0 && !(res.rows || []).length && p.page > pages) {
+      const st = listPaging['srv-' + route]; if (st) st.page = pages;
+      setTimeout(() => { loadServerAcceptance(todayOnly, true, opts).catch(() => {}); }, 0);
+      return null;
+    }
+    const data = { key: p.key, params: p, total: total, page: p.page, pages: pages, size: p.size, start: p.offset, rows: res.rows || [] };
+    if (serverAcceptanceParams(todayOnly).key === p.key) {
+      slot.key = p.key; slot.data = data; slot.error = ''; slot.errorMsg = '';
+      if (opts.render !== false && UI.route === route) render(true);
+    }
+    return data;
+  }).catch(e => {
+    if (serverAcceptanceParams(todayOnly).key === p.key) { slot.error = p.key; slot.errorMsg = e.message; }
+    if (opts.render !== false && UI.route === route) render(true);
+    throw e;
+  }).finally(() => {
+    if (slot.inflight && slot.inflight.promise === promise) slot.inflight = null;
+  });
+  slot.inflight = { key: p.key, promise: promise };
+  return promise;
+}
+
+function serverWarnParams() {
+  const ps = serverPageState('warn'), sc = serverScopeParams();
+  const kind = UI.warnFilter || 'all';
+  const p = { year: sc.year, module: sc.module, kind: kind, page: ps.page, size: ps.size, offset: ps.offset };
+  p.key = JSON.stringify(['warn', kind, p.year || '', p.module || '', p.page, p.size]);
+  return p;
+}
+async function loadServerWarn(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const slot = serverViewSlot('warn');
+  const p = serverWarnParams();
+  if (!force && slot.key === p.key && slot.data) return slot.data;
+  if (!force && slot.error === p.key) return null;
+  if (slot.inflight && slot.inflight.key === p.key) return slot.inflight.promise;
+  const promise = serverRpc('wb_warning_page', {
+    p_year: p.year, p_module: p.module, p_kind: p.kind, p_limit: p.size, p_offset: p.offset
+  }).then(res => {
+    if (!res || res.error) throw new Error('预警明细加载失败：' + ((res && res.error) || '未知错误'));
+    const total = Number(res.total) || 0;
+    const pages = Math.max(1, Math.ceil(total / p.size));
+    if (total > 0 && !(res.rows || []).length && p.page > pages) {
+      const st = listPaging['srv-warn']; if (st) st.page = pages;
+      setTimeout(() => { loadServerWarn(true, opts).catch(() => {}); }, 0);
+      return null;
+    }
+    const data = {
+      key: p.key, params: p, total: total, page: p.page, pages: pages, size: p.size, start: p.offset,
+      counts: res.counts || {}, generated_at: res.generated_at || '',
+      rows: (res.rows || []).map(serverWarningObject)
+    };
+    if (serverWarnParams().key === p.key) {
+      slot.key = p.key; slot.data = data; slot.error = ''; slot.errorMsg = '';
+      if (opts.render !== false && UI.route === 'warn') render(true);
+    }
+    return data;
+  }).catch(e => {
+    if (serverWarnParams().key === p.key) { slot.error = p.key; slot.errorMsg = e.message; }
+    if (opts.render !== false && UI.route === 'warn') render(true);
+    throw e;
+  }).finally(() => {
+    if (slot.inflight && slot.inflight.promise === promise) slot.inflight = null;
+  });
+  slot.inflight = { key: p.key, promise: promise };
+  return promise;
+}
+
+function serverSupplierParams() {
+  const ps = serverPageState('supplier'), sc = serverScopeParams();
+  const q = String(UI.supSearch || '').trim();
+  const p = { year: sc.year, module: sc.module, search: q, page: ps.page, size: ps.size, offset: ps.offset };
+  p.key = JSON.stringify(['supplier', q, p.year || '', p.module || '', p.page, p.size]);
+  return p;
+}
+async function loadServerSuppliers(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const slot = serverViewSlot('supplier');
+  const p = serverSupplierParams();
+  if (!force && slot.key === p.key && slot.data) return slot.data;
+  if (!force && slot.error === p.key) return null;
+  if (slot.inflight && slot.inflight.key === p.key) return slot.inflight.promise;
+  const promise = serverRpc('wb_supplier_stats', {
+    p_year: p.year, p_module: p.module, p_search: p.search || null, p_limit: p.size, p_offset: p.offset
+  }).then(res => {
+    if (!res || res.error) throw new Error('供应商档案加载失败：' + ((res && res.error) || '未知错误'));
+    const total = Number(res.filtered_count) || 0;
+    const pages = Math.max(1, Math.ceil(total / p.size));
+    if (total > 0 && !(res.rows || []).length && p.page > pages) {
+      const st = listPaging['srv-supplier']; if (st) st.page = pages;
+      setTimeout(() => { loadServerSuppliers(true, opts).catch(() => {}); }, 0);
+      return null;
+    }
+    const data = {
+      key: p.key, params: p, total: total, page: p.page, pages: pages, size: p.size, start: p.offset,
+      all_count: Number(res.total_suppliers) || 0, total_amount: num(res.total_amount), top3_amount: num(res.top3_amount),
+      rows: res.rows || []
+    };
+    if (serverSupplierParams().key === p.key) {
+      slot.key = p.key; slot.data = data; slot.error = ''; slot.errorMsg = '';
+      if (opts.render !== false && UI.route === 'supplier') {
+        const target = opts.partial ? document.getElementById('supplierResults') : null;
+        if (target) {
+          const template = document.createElement('template');
+          template.innerHTML = VIEWS.supplier();
+          const next = template.content.querySelector('#supplierResults');
+          if (next) target.innerHTML = next.innerHTML;
+        } else render(true);
+      }
+    }
+    return data;
+  }).catch(e => {
+    if (serverSupplierParams().key === p.key) { slot.error = p.key; slot.errorMsg = e.message; }
+    if (opts.render !== false && UI.route === 'supplier') render(true);
+    throw e;
+  }).finally(() => {
+    if (slot.inflight && slot.inflight.promise === promise) slot.inflight = null;
+  });
+  slot.inflight = { key: p.key, promise: promise };
+  return promise;
+}
+
+function serverFollowParams() {
+  const ps = serverPageState('todo'), sc = serverScopeParams();
+  const p = { year: sc.year, module: sc.module, page: ps.page, size: ps.size, offset: ps.offset };
+  p.key = JSON.stringify(['todo', p.year || '', p.module || '', p.page, p.size]);
+  return p;
+}
+async function loadServerFollow(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const slot = serverViewSlot('todo');
+  const p = serverFollowParams();
+  if (!force && slot.key === p.key && slot.data) return slot.data;
+  if (!force && slot.error === p.key) return null;
+  if (slot.inflight && slot.inflight.key === p.key) return slot.inflight.promise;
+  const promise = serverRpc('wb_follow_page', {
+    p_year: p.year, p_module: p.module, p_limit: p.size, p_offset: p.offset
+  }).then(res => {
+    if (!res || res.error) throw new Error('待跟进单据加载失败：' + ((res && res.error) || '未知错误'));
+    const total = Number(res.total) || 0;
+    const pages = Math.max(1, Math.ceil(total / p.size));
+    if (total > 0 && !(res.rows || []).length && p.page > pages) {
+      const st = listPaging['srv-todo']; if (st) st.page = pages;
+      setTimeout(() => { loadServerFollow(true, opts).catch(() => {}); }, 0);
+      return null;
+    }
+    const data = { key: p.key, params: p, total: total, page: p.page, pages: pages, size: p.size, start: p.offset, rows: res.rows || [] };
+    if (serverFollowParams().key === p.key) {
+      slot.key = p.key; slot.data = data; slot.error = ''; slot.errorMsg = '';
+      if (opts.render !== false && UI.route === 'todo') render(true);
+    }
+    return data;
+  }).catch(e => {
+    if (serverFollowParams().key === p.key) { slot.error = p.key; slot.errorMsg = e.message; }
+    if (opts.render !== false && UI.route === 'todo') render(true);
+    throw e;
+  }).finally(() => {
+    if (slot.inflight && slot.inflight.promise === promise) slot.inflight = null;
+  });
+  slot.inflight = { key: p.key, promise: promise };
+  return promise;
+}
+
+function serverArchiveParams() {
+  const ps = serverPageState('archive'), sc = serverScopeParams();
+  const onlyBad = !!UI.archiveOnly;
+  const p = { year: sc.year, module: sc.module, onlyBad: onlyBad, page: ps.page, size: ps.size, offset: ps.offset };
+  p.key = JSON.stringify(['archive', onlyBad ? 1 : 0, p.year || '', p.module || '', p.page, p.size]);
+  return p;
+}
+async function loadServerArchive(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const slot = serverViewSlot('archive');
+  const p = serverArchiveParams();
+  if (!force && slot.key === p.key && slot.data) return slot.data;
+  if (!force && slot.error === p.key) return null;
+  if (slot.inflight && slot.inflight.key === p.key) return slot.inflight.promise;
+  const promise = serverRpc('wb_archive_page', {
+    p_year: p.year, p_module: p.module, p_only_bad: p.onlyBad, p_limit: p.size, p_offset: p.offset
+  }).then(res => {
+    if (!res || res.error) throw new Error('归档核查加载失败：' + ((res && res.error) || '未知错误'));
+    const total = Number(res.total) || 0;
+    const pages = Math.max(1, Math.ceil(total / p.size));
+    if (total > 0 && !(res.rows || []).length && p.page > pages) {
+      const st = listPaging['srv-archive']; if (st) st.page = pages;
+      setTimeout(() => { loadServerArchive(true, opts).catch(() => {}); }, 0);
+      return null;
+    }
+    const rows = (res.rows || []).map(r => Object.assign({}, r, {
+      reqNo: r.reqNo || '', content: r.content || '', supplier: r.supplier || '', nodeAmount: num(r.nodeAmount),
+      hasQuote: r.hasQuote || '', hasInquiry: r.hasInquiry || '', contractNo: r.contractNo || '',
+      _at: { ok: !(r.miss || []).length, miss: r.miss || [] }
+    }));
+    const data = { key: p.key, params: p, total: total, bad: Number(res.bad) || 0, threshold: num(res.threshold), page: p.page, pages: pages, size: p.size, start: p.offset, rows: rows };
+    if (serverArchiveParams().key === p.key) {
+      slot.key = p.key; slot.data = data; slot.error = ''; slot.errorMsg = '';
+      if (opts.render !== false && UI.route === 'archive') render(true);
+    }
+    return data;
+  }).catch(e => {
+    if (serverArchiveParams().key === p.key) { slot.error = p.key; slot.errorMsg = e.message; }
+    if (opts.render !== false && UI.route === 'archive') render(true);
+    throw e;
+  }).finally(() => {
+    if (slot.inflight && slot.inflight.promise === promise) slot.inflight = null;
+  });
+  slot.inflight = { key: p.key, promise: promise };
+  return promise;
+}
+
+async function loadServerBase(force, opts) {
+  opts = opts || {};
+  if (!WBSERVER.enabled) return null;
+  const slot = serverViewSlot('base');
+  if (!force && slot.key === 'base' && slot.data) return slot.data;
+  if (!force && slot.error === 'base') return null;
+  if (slot.inflight && slot.inflight.key === 'base') return slot.inflight.promise;
+  const promise = serverRpc('wb_base_overview', {}).then(res => {
+    if (!res || res.error) throw new Error('基础信息加载失败：' + ((res && res.error) || '未知错误'));
+    WBSERVER.baseOverview = res;
+    slot.key = 'base'; slot.data = res; slot.error = ''; slot.errorMsg = '';
+    if (opts.render !== false && UI.route === 'base') render(true);
+    return res;
+  }).catch(e => {
+    slot.error = 'base'; slot.errorMsg = e.message;
+    if (opts.render !== false && UI.route === 'base') render(true);
+    throw e;
+  }).finally(() => {
+    if (slot.inflight && slot.inflight.promise === promise) slot.inflight = null;
+  });
+  slot.inflight = { key: 'base', promise: promise };
+  return promise;
+}
+
+function serverRouteKey(route) {
+  if (route === 'acceptance') return serverAcceptanceParams(false).key;
+  if (route === 'purchaseToday') return serverAcceptanceParams(true).key;
+  if (route === 'warn') return serverWarnParams().key;
+  if (route === 'supplier') return serverSupplierParams().key;
+  if (route === 'todo') return serverFollowParams().key;
+  if (route === 'archive') return serverArchiveParams().key;
+  if (route === 'base') return 'base';
+  return '';
+}
+function loadServerRouteData(route, force, opts) {
+  if (route === 'acceptance') return loadServerAcceptance(false, force, opts);
+  if (route === 'purchaseToday') return loadServerAcceptance(true, force, opts);
+  if (route === 'warn') return loadServerWarn(force, opts);
+  if (route === 'supplier') return loadServerSuppliers(force, opts);
+  if (route === 'todo') return loadServerFollow(force, opts);
+  if (route === 'archive') return loadServerArchive(force, opts);
+  if (route === 'base') return loadServerBase(force, opts);
+  return Promise.resolve(null);
+}
+function serverRouteStatus(route) {
+  if (!WBSERVER.enabled || !serverRouteIsServerized(route)) return null;
+  const slot = serverViewSlot(route);
+  const key = serverRouteKey(route);
+  if (slot.key === key && slot.data) return { state: 'ready', data: slot.data };
+  if (slot.error === key) return { state: 'error', message: slot.errorMsg || '加载失败，请重试' };
+  if (!slot.inflight || slot.inflight.key !== key) {
+    loadServerRouteData(route, false, { render: false }).catch(() => {});
+  }
+  return { state: 'loading' };
+}
+
+async function openSupplierDetailServer(name) {
+  try {
+    const sc = serverScopeParams();
+    const res = await serverRpc('wb_supplier_detail', { p_name: name, p_year: sc.year, p_module: sc.module });
+    if (!res || res.error) throw new Error((res && res.error) || '未知错误');
+    const rows = res.rows || [];
+    openModal(`<div class="modal-head"><h3>${esc(name)}</h3><button class="x" data-act="closeModal">×</button></div>
+      <div class="modal-body">
+        <div class="grid g3" style="margin-bottom:14px">
+          <div class="card kpi"><div class="lbl">累计成交</div><div class="val">${wan(num(res.amount))}<small>万元</small></div></div>
+          <div class="card kpi"><div class="lbl">订单数</div><div class="val">${num(res.count)}<small>张</small></div></div>
+          <div class="card kpi"><div class="lbl">最近合作</div><div class="val" style="font-size:15px">${esc(res.last || '—')}</div></div>
+        </div>
+        ${rows.slice(0, 200).map(o => `<div class="oc" style="margin-bottom:8px">
+          <div class="oc-top"><span class="oc-no">${esc(o.reqNo || '—')}</span>${fulfillPill(o.fulfillStatus)}</div>
+          <div class="oc-t">${esc(o.content || '—')}</div>
+          <div class="oc-g"><span>${esc(o.projectName || '—')}</span><span><b>${money(o.nodeAmount)}</b></span></div></div>`).join('') || '<div class="empty">暂无关联单据</div>'}
+      </div>`, '');
+  } catch (e) { toast('读取供应商明细失败：' + e.message); }
+}
+
+async function openProjectDetailServer(code) {
+  try {
+    const res = await serverRpc('wb_project_detail', { p_code: code });
+    if (!res || res.error) throw new Error((res && res.error) || '未知错误');
+    const p = (DB.projects || []).find(x => x.code === code) || { code: code, name: code, presale: '' };
+    const rows = res.rows || [];
+    openModal(`<div class="modal-head"><h3>${esc(p.name || p.code)}</h3><button class="x" data-act="closeModal">×</button></div>
+      <div class="modal-body">
+        <dl class="kv"><dt>项目编号</dt><dd>${esc(p.code)}</dd>
+          <dt>售前编号</dt><dd>${esc(p.presale || '—')}</dd>
+          <dt>预算池</dt><dd>${money(budgetOf(p))}（申请预算兜底）</dd>
+          <dt>定点金额</dt><dd>${money(num(res.fixed))} · ${pct(num(res.fixed), budgetOf(p)).toFixed(1)}%</dd>
+          <dt>采购单预算</dt><dd>${money(num(res.orderBudget))} · ${pct(num(res.orderBudget), budgetOf(p)).toFixed(1)}%</dd>
+          <dt>节点金额合计</dt><dd>${money(num(res.used))}</dd>
+          <dt>实际产生费用</dt><dd>${money(p.actual)}（项目信息来源）</dd></dl>
+        <div class="form-sec">关联单据 ${num(res.count)} 张${num(res.count) > 200 ? '（展示最近 200 张）' : ''}</div>
+        ${rows.slice(0, 200).map(o => `<div class="rank-row"><span class="nm">${esc(o.reqNo || '—')} · ${esc(o.content || '—')}</span>
+          <span class="vv">${money(o.nodeAmount)}</span></div>`).join('') || '<div class="empty">无关联单据</div>'}
+      </div>`, 'sm');
+  } catch (e) { toast('读取项目明细失败：' + e.message); }
+}
+
+async function mutateServerOrder(id, mutator, okMsg) {
+  if (!canEdit()) { toast('只读账号无修改权限'); return null; }
+  try {
+    const r = await api('/rest/v1/wb_orders?id=eq.' + encodeURIComponent(id) + '&select=id,data,deleted');
+    if (!r.ok) throw new Error('读取采购单失败 HTTP ' + r.status);
+    const list = await r.json();
+    const raw = list && list[0];
+    if (!raw || raw.deleted) { toast('采购单不存在或已删除'); return null; }
+    const o = mkOrder(Object.assign({}, raw.data || {}, { id: raw.id }));
+    if (!isAdmin() && (!isModuleAccount() || o.businessModule !== moduleOf() || yearOf(o.orderDate) !== CURRENT_YEAR())) {
+      toast('只能操作所属模块本年度的采购单'); return null;
+    }
+    const ok = mutator(o);
+    if (ok === false) return null;
+    const now = new Date().toISOString();
+    const pr = await api('/rest/v1/wb_orders?id=eq.' + encodeURIComponent(o.id), {
+      method: 'PATCH', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ data: o, updated_at: now, updated_by: emailOf() })
+    });
+    if (!pr.ok) throw new Error('写入失败 HTTP ' + pr.status + ' ' + (await pr.text()).slice(0, 120));
+    const idx = DB.orders.findIndex(x => x.id === o.id);
+    if (idx >= 0) DB.orders[idx] = o; else DB.orders.push(o);
+    PUSHED[o.id] = stableOrderJSON(o);
+    try {
+      if (typeof writeLogs === 'function') await writeLogs([{
+        action: 'update', target_type: 'order', target_id: o.id,
+        summary: (o.projectName || '') + ' / ' + (o.content || ''),
+        actor_email: emailOf(), actor_name: (AUTH && AUTH.profile && AUTH.profile.name) || ''
+      }]);
+    } catch (e) {}
+    DB.updatedAt = new Date().toISOString();
+    toast(okMsg || '已更新');
+    await refreshServerAfterWrite();
+    return o;
+  } catch (e) {
+    toast('操作失败：' + e.message);
+    return null;
+  }
+}
+
+async function exportWarnServer(btn) {
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = '正在整理…'; }
+    const sc = serverScopeParams();
+    const all = [];
+    let offset = 0, total = Infinity;
+    while (offset < total) {
+      const res = await serverRpc('wb_warning_page', { p_year: sc.year, p_module: sc.module, p_kind: 'all', p_limit: 1000, p_offset: offset });
+      if (!res || res.error) throw new Error((res && res.error) || '加载失败');
+      total = Number(res.total) || 0;
+      const rows = (res.rows || []).map(serverWarningObject);
+      all.push.apply(all, rows);
+      if (!rows.length) break;
+      offset += rows.length;
+    }
+    exportXLS([{
+      name: '预警清单',
+      cols: [{ t: '级别' }, { t: '类型' }, { t: '预警内容' }, { t: '明细' }, { t: '标记' }],
+      rows: all.map(w => [w.tone === 'red' ? '红色' : w.tone === 'amber' ? '黄色' : '提示',
+        w.kind === 'budget' ? '预算' : w.kind === 'date' ? '日期' : w.kind === 'compliance' ? '合规' : '暂停',
+        w.title, w.desc, w.badge])
+    }], '预警清单_' + today() + '.xls');
+  } catch (e) { toast('导出预警清单失败：' + e.message); }
+  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = '导出预警清单'; } }
+}
+
+async function exportSupplierServer() {
+  try {
+    const sc = serverScopeParams();
+    const all = [];
+    let offset = 0, total = Infinity;
+    while (offset < total) {
+      const res = await serverRpc('wb_supplier_stats', { p_year: sc.year, p_module: sc.module, p_search: null, p_limit: 1000, p_offset: offset });
+      if (!res || res.error) throw new Error((res && res.error) || '加载失败');
+      total = Number(res.filtered_count != null ? res.filtered_count : res.total_suppliers) || 0;
+      const rows = res.rows || [];
+      all.push.apply(all, rows);
+      if (!rows.length || all.length >= total) break;
+      offset += rows.length;
+    }
+    let rows = all;
+    const sel = typeof exportSelSet === 'function' ? exportSelSet('supplier') : new Set();
+    if (sel && sel.size) rows = rows.filter(r => sel.has(r.name));
+    if (!rows.length) { toast('没有可导出的供应商'); return; }
+    exportXLS([{
+      name: '供应商档案',
+      cols: [{ t: '序号' }, { t: '供应商名称' }, { t: '累计成交额' }, { t: '订单数' }, { t: '最近合作' }],
+      rows: rows.map((s, i) => [i + 1, s.name, round2(s.amount), s.count, s.last])
+    }], '供应商档案_' + today() + '.xls');
+  } catch (e) { toast('导出供应商表失败：' + e.message); }
+}
+
+async function exportArchiveServer() {
+  try {
+    const sc = serverScopeParams();
+    const all = [];
+    let offset = 0, total = Infinity;
+    while (offset < total) {
+      const res = await serverRpc('wb_archive_page', { p_year: sc.year, p_module: sc.module, p_only_bad: !!UI.archiveOnly, p_limit: 1000, p_offset: offset });
+      if (!res || res.error) throw new Error((res && res.error) || '加载失败');
+      total = Number(res.total) || 0;
+      const rows = res.rows || [];
+      all.push.apply(all, rows);
+      if (!rows.length) break;
+      offset += rows.length;
+    }
+    const sel = typeof exportSelSet === 'function' ? exportSelSet('archive') : new Set();
+    const source = (sel && sel.size) ? all.filter(r => sel.has(r.id)) : all;
+    if (!source.length) { toast('没有可导出的归档核查记录'); return; }
+    exportXLS([{
+      name: '归档核查',
+      cols: [{ t: '采购申请单编号' }, { t: '采购内容' }, { t: '供应商' }, { t: '节点金额', n: 1 },
+        { t: '报价单' }, { t: '询价对比表' }, { t: '合同编号' }, { t: '结论' }],
+      rows: source.map(r => {
+        const miss = r.miss || [];
+        return [r.reqNo || '', r.content || '', r.supplier || '', num(r.nodeAmount), r.hasQuote || '', r.hasInquiry || '', r.contractNo || '', miss.length ? '缺 ' + miss.join('、') : '齐全'];
+      })
+    }], '归档资料核查_' + today() + '.xls');
+  } catch (e) { toast('导出归档核查表失败：' + e.message); }
+}
+
+async function exportAcceptanceServer(todayOnly, btn) {
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = '正在整理…'; }
+    const sc = serverScopeParams();
+    const scope = todayOnly ? 'today' : 'pending';
+    const all = [];
+    let offset = 0, total = Infinity;
+    while (offset < total) {
+      const res = await serverRpc('wb_acceptance_page', { p_year: sc.year, p_module: sc.module, p_scope: scope, p_limit: 1000, p_offset: offset });
+      if (!res || res.error) throw new Error((res && res.error) || '加载失败');
+      total = Number(res.total) || 0;
+      const rows = res.rows || [];
+      all.push.apply(all, rows);
+      if (!rows.length) break;
+      offset += rows.length;
+    }
+    const chosen = new Set([...purchaseView.selected]);
+    const source = chosen.size ? all.filter(r => chosen.has(r.orderId + '|' + r.itemId)) : all;
+    if (!source.length) { toast('没有可导出的验收记录'); return; }
+    exportXLS([{
+      name: todayOnly ? '今日验收' : '验收台账',
+      cols: [{ t: '采购申请单编号' }, { t: '采购内容' }, { t: '供应商' }, { t: '节点金额合计', n: 1 }, { t: '制作验收单' }, { t: '验收完成时间' }, { t: '采购申请日期' }],
+      rows: source.map(r => [r.reqNo || '', r.content || '', r.supplier || '', num(r.nodeAmount), r.makeAcceptance || '待选择', r.acceptanceCompletedAt || '', r.reqDate || ''])
+    }], (todayOnly ? '今日验收_' : '验收台账_') + today() + '.xls');
+  } catch (e) { toast('导出验收单失败：' + e.message); }
+  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = '批量导出'; } }
+}
+
+async function applyAcceptanceBulkServer(fields, keys) {
+  if (!canEdit()) { toast('只读账号无修改权限'); return; }
+  const orderIds = [...new Set([...keys].map(k => String(k).split('|')[0]).filter(Boolean))];
+  if (!orderIds.length) { toast('请先勾选物料'); return; }
+  const now = new Date().toISOString();
+  const changed = [];
+  try {
+    for (let i = 0; i < orderIds.length; i += 40) {
+      const chunk = orderIds.slice(i, i + 40);
+      const r = await api('/rest/v1/wb_orders?select=id,data,deleted&id=in.(' + chunk.map(encodeURIComponent).join(',') + ')');
+      if (!r.ok) throw new Error('读取采购单失败 HTTP ' + r.status);
+      const rows = await r.json();
+      (rows || []).forEach(row => {
+        if (!row || !row.id || row.deleted) return;
+        const o = mkOrder(Object.assign({}, row.data || {}, { id: row.id }));
+        if (!isAdmin() && (!isModuleAccount() || o.businessModule !== moduleOf() || yearOf(o.orderDate) !== CURRENT_YEAR())) return;
+        let touched = false;
+        orderItems(o).forEach(it => {
+          if (!keys.has(o.id + '|' + it.id)) return;
+          if (fields.makeAcceptance === '是' && it.makeAcceptance !== '是') it.acceptanceCompletedAt = now;
+          Object.entries(fields).forEach(([k, v]) => { if (k === 'owner') o.owner = v; else it[k] = v; });
+          touched = true;
+        });
+        if (touched) {
+          if (o.items && o.items.length === 1 && fields.makeAcceptance === '是') { o.makeAcceptance = '是'; o.acceptanceCompletedAt = now; }
+          changed.push(o);
+        }
+      });
+    }
+    if (!changed.length) { toast('未找到可修改的物料'); return; }
+    const ts = new Date().toISOString();
+    for (let i = 0; i < changed.length; i += 40) {
+      const chunk = changed.slice(i, i + 40);
+      const r = await api('/rest/v1/wb_orders?on_conflict=id', {
+        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(chunk.map(o => ({ id: o.id, data: o, updated_at: ts, updated_by: emailOf(), deleted: false })))
+      });
+      if (!r.ok) throw new Error('保存失败 HTTP ' + r.status);
+      chunk.forEach(o => {
+        const idx = DB.orders.findIndex(x => x.id === o.id);
+        if (idx >= 0) DB.orders[idx] = o; else DB.orders.push(o);
+        PUSHED[o.id] = stableOrderJSON(o);
+      });
+    }
+    purchaseView.selected.clear();
+    closeModal();
+    toast('批量修改完成（' + changed.length + ' 张采购单）');
+    await refreshServerAfterWrite();
+  } catch (e) { toast('批量修改失败：' + e.message); }
 }
 function boot() {
   loadDB();
@@ -6711,7 +7641,7 @@ function boot() {
   updateCalc();
   authBoot();
   window.addEventListener('hashchange', () => { routeFromHash(); render(); });
-  window.__WB_BUILD__ = '20261222025127';
+  window.__WB_BUILD__ = '20261222041950';
   window.__wbUpdateChecking = false;
   window.__wbCheckUpdate = function () {
     const cur = window.__WB_BUILD__;
