@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wb-build" content="20261222041950">
+<meta name="wb-build" content="20261222042617">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -7375,7 +7375,7 @@ function serverRouteStatus(route) {
   if (slot.key === key && slot.data) return { state: 'ready', data: slot.data };
   if (slot.error === key) return { state: 'error', message: slot.errorMsg || '加载失败，请重试' };
   if (!slot.inflight || slot.inflight.key !== key) {
-    loadServerRouteData(route, false, { render: false }).catch(() => {});
+    loadServerRouteData(route, false, { render: true }).catch(() => {});
   }
   return { state: 'loading' };
 }
@@ -7641,7 +7641,7 @@ function boot() {
   updateCalc();
   authBoot();
   window.addEventListener('hashchange', () => { routeFromHash(); render(); });
-  window.__WB_BUILD__ = '20261222041950';
+  window.__WB_BUILD__ = '20261222042617';
   window.__wbUpdateChecking = false;
   window.__wbCheckUpdate = function () {
     const cur = window.__WB_BUILD__;
