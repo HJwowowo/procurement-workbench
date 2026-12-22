@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wb-build" content="20261222022318">
+<meta name="wb-build" content="20261222025127">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -5369,6 +5369,23 @@ function orderBudgetOf(code){
 const purchaseView={year:'',month:'',dashYear:String(new Date().getFullYear()),dashMonth:String(new Date().getMonth()+1),dashDimension:'year',selected:new Set(),ledgerSelected:new Set(),sortKey:'',sortDir:''};
 const LEDGER_NUM_KEYS=new Set(PURCHASE_EXPORT_COLS.filter(c=>c.n||c.p).map(c=>c.k));
 function ledgerRowKey(r){return r.orderId+'|'+r.itemId+'|'+r.nodeId;}
+function ledgerSelectedOrderIds(){
+ const ids=[],seen=new Set();
+ purchaseView.ledgerSelected.forEach(k=>{const s=String(k??'');const i=s.indexOf('|');const id=i>=0?s.slice(0,i):s;if(id&&!seen.has(id)){seen.add(id);ids.push(id);}});
+ return ids;
+}
+function ledgerDropOrderKeys(ids){
+ const set=new Set(ids||[]);if(!set.size)return;
+ const drop=sel=>{if(!sel)return;Array.from(sel).forEach(k=>{if(set.has(String(k).split('|')[0]))sel.delete(k);});};
+ drop(purchaseView.ledgerSelected);drop(purchaseView.selected);
+ if(typeof UI!=='undefined'&&UI.selected)set.forEach(id=>UI.selected.delete(id));
+}
+function ledgerBulkDeleteBtnHTML(){
+ if(!canEdit())return '';
+ const n=ledgerSelectedOrderIds().length;
+ const title=n?'批量删除已勾选的 '+n+' 张采购单':'请先勾选需要删除的采购单';
+ return '<button class="btn danger" id="ledgerBulkDeleteBtn" data-pg-action="bulkDeleteLedger" '+(n?'':'disabled ')+'title="'+esc(title)+'">批量删除'+(n?' ('+n+')':'')+'</button>';
+}
 function sortPurchaseRows(rows){
  if(!purchaseView.sortKey)return rows;
  const k=purchaseView.sortKey,dir=purchaseView.sortDir==='asc'?1:-1,numeric=LEDGER_NUM_KEYS.has(k);
@@ -5413,6 +5430,8 @@ function syncPurchaseCheckStates(){
    head.indeterminate=checked>0&&checked<boxes.length;
  });
  const cnt=document.getElementById('ledgerSelCount');if(cnt)cnt.textContent=String(purchaseView.ledgerSelected.size);
+ const bulk=document.getElementById('ledgerBulkDeleteBtn');
+ if(bulk){const n=ledgerSelectedOrderIds().length;bulk.disabled=!n;bulk.textContent=n?'批量删除 ('+n+')':'批量删除';bulk.title=n?'批量删除已勾选的 '+n+' 张采购单':'请先勾选需要删除的采购单';}
 }
 const purchaseScope=()=>{const m=UI.route.match(/^purchase(?:Module|Dashboard)(\d)$/);return m?PURCHASE_MODULES[+m[1]]:''};
 function purchaseScopeOrders(){
@@ -5477,7 +5496,7 @@ function purchaseLedgerView(){
  const list=sortPurchaseRows(purchaseRows()),key=UI.route,pg=listPage(key,list);
  const cols=PURCHASE_EXPORT_COLS;
  return '<div class="page-head"><div><h2>'+esc(scope?scope+' · 台账':'总台账')+'</h2></div><div class="sp">'+
- '<button class="btn" data-pg-action="export">导出</button><button class="btn primary" data-act="newOrder">新建采购单</button></div></div>'+
+ '<button class="btn" data-pg-action="export">导出</button>'+ledgerBulkDeleteBtnHTML()+'<button class="btn primary" data-act="newOrder">新建采购单</button></div></div>'+
  (scope&&!isAdmin()?'':purchaseFilters())+quickFilterHTML()+
  '<div class="card"><div class="card-head"><h3>'+list.length+' 条节点 · '+new Set(list.map(r=>r.orderId)).size+' 张采购单</h3><span class="sub">点击表头排序 · 已勾选 <b id="ledgerSelCount">'+purchaseView.ledgerSelected.size+'</b> 条</span></div>'+
  '<div class="tbl-wrap orders-ledger-wrap ledger-wrap"><table class="tbl orders-ledger ledger-table"><thead><tr>'+ledgerHeadHTML(cols,pg.rows)+'</tr></thead><tbody>'+
@@ -5511,7 +5530,7 @@ function purchaseLedgerServerView(scope){
  const summaryText=cache?(cache.total+' 条节点 · '+cache.totalOrders+' 张采购单'):(errored?'台账加载失败':'正在加载台账…');
  const pager=cache?renderPagerKey(key,pg):'<div class="server-pager-hint"><span class="srv-spinner sm"></span>'+(errored?'加载失败':'正在计算分页…')+'</div>';
  return '<div class="page-head"><div><h2>'+esc(scope?scope+' · 台账':'总台账')+'</h2></div><div class="sp">'+
-   '<button class="btn" data-pg-action="export">导出</button><button class="btn primary" data-act="newOrder">新建采购单</button></div></div>'+
+   '<button class="btn" data-pg-action="export">导出</button>'+ledgerBulkDeleteBtnHTML()+'<button class="btn primary" data-act="newOrder">新建采购单</button></div></div>'+
    (scopedModule?'':purchaseFilters())+quickFilterHTML()+
    '<div class="card"><div class="card-head"><h3>'+summaryText+'</h3><span class="sub">服务端分页 · 点击表头排序 · 已勾选 <b id="ledgerSelCount">'+purchaseView.ledgerSelected.size+'</b> 条</span></div>'+
    '<div class="tbl-wrap orders-ledger-wrap ledger-wrap"><table class="tbl orders-ledger ledger-table"><thead><tr>'+ledgerHeadHTML(cols,pg.rows)+'</tr></thead><tbody>'+bodyHTML+'</tbody></table></div>'+ledgerScrollBar()+pager+'</div>';
@@ -5918,6 +5937,92 @@ function savePurchaseGrid(d){
  }
  commit();
 }
+function bulkDeleteLedgerModal(){
+ if(!canEdit()){toast('只读账号无删除权限');return;}
+ const ids=ledgerSelectedOrderIds();
+ if(!ids.length){toast('请先勾选需要删除的采购单');return;}
+ const rows=purchaseView.ledgerSelected.size;
+ openModal('<div class="modal-head"><h3>批量删除采购单</h3><button class="x" data-act="closeModal">×</button></div>'+
+ '<div class="modal-body"><p>确认删除已选中的 <b>'+ids.length+'</b> 张采购单？</p>'+
+ '<p style="color:var(--muted)">共勾选 '+rows+' 条节点记录；同一采购单勾选多行只删除一次，整张采购单及其全部物料、节点将一并删除。</p>'+
+ '<div class="sec-note">删除后不可恢复，会同步到其他设备并写入操作日志。</div></div>'+
+ '<div class="modal-foot"><div class="sp"><button class="btn" data-act="closeModal">取消</button>'+
+ '<button class="btn danger" data-pg-action="confirmBulkDeleteLedger">确认删除 '+ids.length+' 张</button></div></div>','sm');
+}
+async function confirmBulkDeleteLedger(){
+ if(!canEdit()){toast('只读账号无删除权限');return;}
+ const ids=ledgerSelectedOrderIds();
+ if(!ids.length){closeModal();toast('请先勾选需要删除的采购单');return;}
+ const btn=document.querySelector('[data-pg-action="confirmBulkDeleteLedger"]');
+ if(btn){if(btn.disabled)return;btn.disabled=true;btn.textContent='删除中…';}
+ const resetBtn=()=>{if(btn){btn.disabled=false;btn.textContent='确认删除';}};
+ const serverMode=typeof WBSERVER!=='undefined'&&WBSERVER.enabled&&typeof api==='function';
+ const admin=isAdmin(),myMod=moduleOf(),year=CURRENT_YEAR();
+ try{
+   if(serverMode){
+     const chunkSize=40,eligible=new Map();
+     for(let i=0;i<ids.length;i+=chunkSize){
+       const chunk=ids.slice(i,i+chunkSize);
+       const r=await api('/rest/v1/wb_orders?select=id,data,deleted&id=in.('+chunk.map(encodeURIComponent).join(',')+')');
+       if(!r.ok)throw new Error('核对采购单失败 HTTP '+r.status);
+       const rows=await r.json();
+       (rows||[]).forEach(row=>{
+         if(!row||!row.id||row.deleted)return;
+         const o=row.data||{};
+         if(!admin&&(!isModuleAccount()||o.businessModule!==myMod||yearOf(o.orderDate)!==year))return;
+         eligible.set(row.id,{id:row.id,reqNo:o.reqNo||''});
+       });
+     }
+     if(!eligible.size){closeModal();toast('所选采购单不存在、已删除或无权删除');return;}
+     const all=Array.from(eligible.keys()),deleted=[];
+     let failure='';
+     for(let i=0;i<all.length;i+=chunkSize){
+       const chunk=all.slice(i,i+chunkSize);
+       try{
+         const r=await api('/rest/v1/wb_orders?id=in.('+chunk.map(encodeURIComponent).join(',')+')&deleted=eq.false&select=id',{
+           method:'PATCH',
+           headers:{Prefer:'return=representation'},
+           body:JSON.stringify({deleted:true,updated_at:new Date().toISOString(),updated_by:emailOf()})
+         });
+         if(!r.ok)throw new Error('HTTP '+r.status);
+         const patched=await r.json().catch(()=>[]);
+         (patched||[]).forEach(row=>{if(row&&row.id)deleted.push(row.id);});
+       }catch(e){failure=e.message;break;}
+     }
+     if(!deleted.length){resetBtn();toast('批量删除失败：'+(failure||'所选采购单不存在或无权删除'));return;}
+     const delSet=new Set(deleted);
+     DB.orders=(DB.orders||[]).filter(o=>!delSet.has(o.id));
+     delSet.forEach(id=>{if(typeof PUSHED!=='undefined'&&PUSHED)delete PUSHED[id];});
+     ledgerDropOrderKeys(ids);
+     try{
+       const who={actor_email:emailOf(),actor_name:(AUTH&&AUTH.profile&&AUTH.profile.name)||''};
+       const logs=deleted.map(id=>Object.assign({action:'delete',target_type:'order',target_id:id,summary:'批量删除采购单 '+(eligible.get(id)?.reqNo||id)},who));
+       if(typeof writeLogs==='function')for(let i=0;i<logs.length;i+=50){await writeLogs(logs.slice(i,i+50));}
+     }catch(e){}
+     if(typeof WBSERVER!=='undefined'){WBSERVER.ledger=null;WBSERVER.summaryKey='';WBSERVER.warn=null;}
+     DB.updatedAt=new Date().toISOString();
+     if(typeof lsWrite==='function')lsWrite();
+     closeModal();
+     const skipped=ids.length-deleted.length;
+     toast('已批量删除 '+deleted.length+' 张采购单'+(skipped>0?'，跳过 '+skipped+' 张（不存在或无权删除）':'')+(failure?'；部分失败：'+failure:''));
+     if(typeof refreshServerAfterWrite==='function')await refreshServerAfterWrite();
+     else render(true);
+     return;
+   }
+   const allowed=ids.map(id=>(DB.orders||[]).find(o=>o.id===id)).filter(Boolean).filter(o=>admin||(isModuleAccount()&&o.businessModule===myMod&&yearOf(o.orderDate)===year));
+   if(!allowed.length){closeModal();toast('所选采购单不存在或无权删除');return;}
+   const delSet=new Set(allowed.map(o=>o.id));
+   DB.orders=(DB.orders||[]).filter(o=>!delSet.has(o.id));
+   ledgerDropOrderKeys(ids);
+   closeModal();
+   save();
+   const skipped=ids.length-allowed.length;
+   toast('已批量删除 '+allowed.length+' 张采购单'+(skipped>0?'，跳过 '+skipped+' 张（不存在或无权删除）':''));
+ }catch(e){
+   resetBtn();
+   toast('批量删除失败：'+e.message);
+ }
+}
 const orderRoute=ROUTES.find(r=>r.id==='orders');
 if(orderRoute)orderRoute.name='总台账';
 const insertAt=ROUTES.findIndex(r=>r.id==='orders')+1;
@@ -6027,6 +6132,8 @@ document.addEventListener('click',e=>{
    if(typeof WBSERVER!=='undefined'&&WBSERVER.enabled)purchaseExportServer('采购台账');
    else purchaseExport(purchaseLedgerSelectedRows(sortPurchaseRows(purchaseRows())),'采购台账');
  }
+ if(act==='bulkDeleteLedger'){bulkDeleteLedgerModal();return;}
+ if(act==='confirmBulkDeleteLedger'){confirmBulkDeleteLedger();return;}
  if(act==='acceptExport'){
    const rows=purchaseAcceptanceRows(UI.route==='purchaseToday');
    const available=new Set(rows.map(r=>r.orderId+'|'+r.itemId));
@@ -6604,7 +6711,7 @@ function boot() {
   updateCalc();
   authBoot();
   window.addEventListener('hashchange', () => { routeFromHash(); render(); });
-  window.__WB_BUILD__ = '20261222022318';
+  window.__WB_BUILD__ = '20261222025127';
   window.__wbUpdateChecking = false;
   window.__wbCheckUpdate = function () {
     const cur = window.__WB_BUILD__;
