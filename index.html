@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wb-build" content="20261222094051">
+<meta name="wb-build" content="20261223034930">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -479,6 +479,12 @@ table.tbl tbody tr:hover{background:#F8FAFF}
 .orders-ledger thead .sticky-op{z-index:9}
 .row-actions{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .cell-lines{white-space:pre-line;min-width:190px;max-width:290px;line-height:1.65}
+/* 01采购申请 / 02分类台账：按内容展开列宽、统一列间距、全部单行不换行 */
+table.tbl.derived-ledger-tbl{width:max-content;min-width:100%;table-layout:auto}
+table.tbl.derived-ledger-tbl th,table.tbl.derived-ledger-tbl td{padding-left:12px;padding-right:12px;line-height:1.5;white-space:nowrap}
+table.tbl.derived-ledger-tbl th.sel-col,table.tbl.derived-ledger-tbl td.sel-col{padding-left:10px;padding-right:8px;min-width:38px;width:38px}
+.derived-ledger-tbl .cell-lines{white-space:nowrap;min-width:0;max-width:none;line-height:1.5}
+.derived-ledger-tbl .derived-text-cell{white-space:nowrap;max-width:none}
 .orders-ledger .project-cell{min-width:180px;max-width:260px;white-space:normal;line-height:1.55}
 .row-cancelled .sticky-check,.row-cancelled .sticky-op{background:#FAFAFA}
 body.ro [data-act="acceptOrder"],body.ro [data-act="confirmAccept"],body.ro [data-act="addItem"],body.ro [data-act="removeItem"],
@@ -3578,15 +3584,15 @@ VIEWS.apply = function () {
   <div class="fld" style="margin-bottom:12px"><label>搜索采购申请</label><input type="search" data-act="applySearch" value="${esc(UI.applySearch || '')}" placeholder="单号 / 项目 / 供应商 / 采购内容"></div>
   <div id="applySummary" class="sec-note">共 ${num(d.total)} 项物料，定点金额合计 ${money(num(d.total_award))}。</div>
   <div class="card"><div id="applyResults" class="card-body" style="padding-top:16px">
-    <div class="tbl-wrap" style="max-height:calc(100vh - 250px)">
-      <table class="tbl">
+    <div class="tbl-wrap derived-ledger-wrap" style="max-height:calc(100vh - 250px)">
+      <table class="tbl derived-ledger-tbl">
         <thead><tr>${exportCheckHead('apply', pg.rows, exportRowKey)}${APPLY_COLS.map(c => `<th class="${c.n ? 'num' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
         <tbody>
         ${pg.rows.length ? pg.rows.map(r => `<tr>${exportCheckCell('apply', exportRowKey(r), r.content)}${APPLY_COLS.map(c => {
           const v = c.k === 'budget' && r.itemIndex > 1 ? '' : r[c.k];
           if (c.n) return `<td class="num">${money(v)}</td>`;
           if (['content', 'reason'].includes(c.k)) return `<td><div class="cell-lines">${esc(v)}</div></td>`;
-          if (c.k === 'projectName') return `<td style="white-space:normal;max-width:220px">${esc(v)}</td>`;
+          if (c.k === 'projectName') return `<td class="derived-text-cell">${esc(v)}</td>`;
           return `<td>${esc(v == null ? '' : v)}</td>`;
         }).join('')}</tr>`).join('') : `<tr><td colspan="23"><div class="empty"><span class="big">▤</span>暂无数据</div></td></tr>`}
         </tbody>
@@ -3608,15 +3614,15 @@ VIEWS.apply = function () {
   <div class="fld" style="margin-bottom:12px"><label>搜索采购申请</label><input type="search" data-act="applySearch" value="${esc(UI.applySearch || '')}" placeholder="单号 / 项目 / 供应商 / 采购内容"></div>
   <div id="applySummary" class="sec-note">共 ${rows.length} 项物料，定点金额合计 ${money(total)}。</div>
   <div class="card"><div id="applyResults" class="card-body" style="padding-top:16px">
-    <div class="tbl-wrap" style="max-height:calc(100vh - 250px)">
-      <table class="tbl">
+    <div class="tbl-wrap derived-ledger-wrap" style="max-height:calc(100vh - 250px)">
+      <table class="tbl derived-ledger-tbl">
         <thead><tr>${exportCheckHead('apply', pg.rows, exportRowKey)}${APPLY_COLS.map(c => `<th class="${c.n ? 'num' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
         <tbody>
         ${pg.rows.length ? pg.rows.map(r => `<tr>${exportCheckCell('apply', exportRowKey(r), r.content)}${APPLY_COLS.map(c => {
           const v = c.k === 'budget' && r.itemIndex > 1 ? '' : r[c.k];
           if (c.n) return `<td class="num">${money(v)}</td>`;
           if (['content', 'reason'].includes(c.k)) return `<td><div class="cell-lines">${esc(v)}</div></td>`;
-          if (c.k === 'projectName') return `<td style="white-space:normal;max-width:220px">${esc(v)}</td>`;
+          if (c.k === 'projectName') return `<td class="derived-text-cell">${esc(v)}</td>`;
           return `<td>${esc(v == null ? '' : v)}</td>`;
         }).join('')}</tr>`).join('') : `<tr><td colspan="23"><div class="empty"><span class="big">▤</span>暂无数据</div></td></tr>`}
         </tbody>
@@ -3660,8 +3666,8 @@ VIEWS.ledger = function () {
   <div class="card">
     <div id="ledgerSummary" class="card-head"><h3>${esc(def.name)}</h3><span class="sub">${num(d.total)} 条 · 含税总额 ${money(num(d.total_award))}</span></div>
     <div id="ledgerResults" class="card-body">
-      <div class="tbl-wrap" style="max-height:calc(100vh - 320px)">
-        <table class="tbl">
+      <div class="tbl-wrap derived-ledger-wrap" style="max-height:calc(100vh - 320px)">
+        <table class="tbl derived-ledger-tbl">
           <thead><tr>${exportCheckHead('ledger', pg.rows, exportRowKey)}${def.cols.map(c => `<th class="${c.n ? 'num' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
           <tbody>
           ${pg.rows.length ? pg.rows.map(r => `<tr>${exportCheckCell('ledger', exportRowKey(r), r.content)}${def.cols.map(c => {
@@ -3669,7 +3675,7 @@ VIEWS.ledger = function () {
             if (c.p) return `<td class="num">${(num(v) * 100).toFixed(1)}%</td>`;
             if (c.n) return `<td class="num">${v === null || v === undefined ? '—' : c.k === 'qty' ? num(v) : money(v)}</td>`;
             if (['content', 'spec', 'notes'].includes(c.k)) return `<td><div class="cell-lines">${esc(v)}</div></td>`;
-            if (c.k === 'projectName') return `<td style="white-space:normal;max-width:200px">${esc(v)}</td>`;
+            if (c.k === 'projectName') return `<td class="derived-text-cell">${esc(v)}</td>`;
             if (c.k === 'fulfillStatus') return `<td>${fulfillPill(v)}</td>`;
             return `<td>${esc(v == null ? '' : v)}</td>`;
           }).join('')}</tr>`).join('') : `<tr><td colspan="${def.cols.length + 1}"><div class="empty"><span class="big">▥</span>该类目暂无记录</div></td></tr>`}
@@ -3701,8 +3707,8 @@ VIEWS.ledger = function () {
   <div class="card">
     <div id="ledgerSummary" class="card-head"><h3>${esc(def.name)}</h3><span class="sub">${rows.length} 条 · 含税总额 ${money(total)}</span></div>
     <div id="ledgerResults" class="card-body">
-      <div class="tbl-wrap" style="max-height:calc(100vh - 320px)">
-        <table class="tbl">
+      <div class="tbl-wrap derived-ledger-wrap" style="max-height:calc(100vh - 320px)">
+        <table class="tbl derived-ledger-tbl">
           <thead><tr>${exportCheckHead('ledger', pg.rows, exportRowKey)}${def.cols.map(c => `<th class="${c.n ? 'num' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
           <tbody>
           ${pg.rows.length ? pg.rows.map(r => `<tr>${exportCheckCell('ledger', exportRowKey(r), r.content)}${def.cols.map(c => {
@@ -3710,7 +3716,7 @@ VIEWS.ledger = function () {
             if (c.p) return `<td class="num">${(num(v) * 100).toFixed(1)}%</td>`;
             if (c.n) return `<td class="num">${v === null || v === undefined ? '—' : c.k === 'qty' ? num(v) : money(v)}</td>`;
             if (['content', 'spec', 'notes'].includes(c.k)) return `<td><div class="cell-lines">${esc(v)}</div></td>`;
-            if (c.k === 'projectName') return `<td style="white-space:normal;max-width:200px">${esc(v)}</td>`;
+            if (c.k === 'projectName') return `<td class="derived-text-cell">${esc(v)}</td>`;
             if (c.k === 'fulfillStatus') return `<td>${fulfillPill(v)}</td>`;
             return `<td>${esc(v == null ? '' : v)}</td>`;
           }).join('')}</tr>`).join('') : `<tr><td colspan="${def.cols.length + 1}"><div class="empty"><span class="big">▥</span>该类目暂无记录</div></td></tr>`}
@@ -7937,7 +7943,7 @@ function boot() {
   updateCalc();
   authBoot();
   window.addEventListener('hashchange', () => { routeFromHash(); render(); });
-  window.__WB_BUILD__ = '20261222094051';
+  window.__WB_BUILD__ = '20261223034930';
   window.__wbUpdateChecking = false;
   window.__wbCheckUpdate = function () {
     const cur = window.__WB_BUILD__;
