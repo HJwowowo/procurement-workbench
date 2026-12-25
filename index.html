@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="wb-build" content="20261223034930">
+<meta name="wb-build" content="20261225023349">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -5771,12 +5771,22 @@ function purchaseExport(rows,name){
  if(!rows.length){toast('没有可导出的记录');return}
  exportXLS([{name:'总台账',cols:PURCHASE_EXPORT_COLS,rows:rows.map((r,i)=>PURCHASE_EXPORT_COLS.map(c=>c.k==='_sn'?i+1:r[c.k]??''))}],name+'.xls');
 }
+async function fetchLedgerPageForExport(params){
+ let lastErr=null;
+ for(let attempt=0;attempt<2;attempt++){
+   try{
+     const res=await serverRpc('wb_ledger_page',ledgerRpcBody(params));
+     if(!res||res.error) throw new Error((res&&res.error)||'查询失败');
+     return res;
+   }catch(e){lastErr=e;}
+ }
+ throw lastErr||new Error('查询失败');
+}
 async function purchaseExportServer(name){
  try{
    const base=serverLedgerParams(), batch=1000;
    const firstParams=Object.assign({},base,{page:1,size:batch});
-   const first=await serverRpc('wb_ledger_page',ledgerRpcBody(firstParams));
-   if(!first||first.error) throw new Error((first&&first.error)||'查询失败');
+   const first=await fetchLedgerPageForExport(firstParams);
    const total=Number(first.total_rows)||0;
    if(!total){toast('没有可导出的记录');return}
    let rows=convertServerLedgerRows(first,firstParams,'export-1').rows;
@@ -5786,10 +5796,10 @@ async function purchaseExportServer(name){
      const group=[];
      for(let p=start;p<Math.min(start+4,pages+1);p++){
        const params=Object.assign({},base,{page:p,size:batch});
-       group.push(serverRpc('wb_ledger_page',ledgerRpcBody(params)).then(res=>({p,params,res})).catch(()=>null));
+       group.push(fetchLedgerPageForExport(params).then(res=>({p,params,res})));
      }
      const done=await Promise.all(group);
-     done.forEach(x=>{if(x&&x.res&&!x.res.error)pageResults.push(x);});
+     done.forEach(x=>pageResults.push(x));
    }
    pageResults.sort((a,b)=>a.params.page-b.params.page);
    pageResults.forEach(x=>{rows=rows.concat(convertServerLedgerRows(x.res,x.params,'export-'+x.params.page).rows);});
@@ -7943,7 +7953,7 @@ function boot() {
   updateCalc();
   authBoot();
   window.addEventListener('hashchange', () => { routeFromHash(); render(); });
-  window.__WB_BUILD__ = '20261223034930';
+  window.__WB_BUILD__ = '20261225023349';
   window.__wbUpdateChecking = false;
   window.__wbCheckUpdate = function () {
     const cur = window.__WB_BUILD__;
